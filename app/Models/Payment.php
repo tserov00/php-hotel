@@ -10,6 +10,7 @@ use App\Enums\PaymentMethod;
 class Payment extends Model
 {
     protected function casts(): array{
-        return ['method' => PaymentMethod::class];
+        return ['method' => PaymentMethod::class,
+                'amount' => 'decimal:2'];
     }
 }
