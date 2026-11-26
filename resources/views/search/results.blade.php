@@ -106,12 +106,12 @@
                                         <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Цена за ночь</p>
                                         <p class="mt-1 text-2xl font-semibold text-gray-900 dark:text-white">{{ number_format((float) $roomType->price_per_night, 2, ',', ' ') }}</p>
                                     </div>
-                                    <button
-                                        type="button"
+                                    <a
+                                        href="{{ route('bookings.create', ['room_type_id' => $roomType->id, 'check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests_count' => $guests]) }}"
                                         class="whitespace-nowrap rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                                     >
                                         Забронировать
-                                    </button>
+                                    </a>
                                 </div>
                             </div>
                         </article>
