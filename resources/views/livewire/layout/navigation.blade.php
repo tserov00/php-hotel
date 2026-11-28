@@ -30,35 +30,13 @@ new class extends Component
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    @auth
-                        <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
-                            {{ __('Dashboard') }}
-                        </x-nav-link>
+                    <x-nav-link :href="route('search.index')" :active="request()->routeIs('search.*')" wire:navigate>
+                        Поиск номеров
+                    </x-nav-link>
 
-                        <x-nav-link :href="route('payments.index')" :active="request()->routeIs('payments.*')" wire:navigate>
-                            {{ __('Payments') }}
-                        </x-nav-link>
-
-                        <x-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.*')" wire:navigate>
-                            {{ __('Bookings') }}
-                        </x-nav-link>
-
-                        <x-nav-link :href="route('rooms.index')" :active="request()->routeIs('rooms.*')" wire:navigate>
-                            {{ __('Rooms') }}
-                        </x-nav-link>
-
-                        <x-nav-link :href="route('roomTypes.index')" :active="request()->routeIs('roomTypes.*')" wire:navigate>
-                            {{ __('Room Types') }}
-                        </x-nav-link>
-
-                        <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')" wire:navigate>
-                            {{ __('Users') }}
-                        </x-nav-link>
-                    @else
-                        <x-nav-link :href="route('search.index')" :active="request()->routeIs('search.*')" wire:navigate>
-                            Поиск номеров
-                        </x-nav-link>
-                    @endauth
+                    <x-nav-link :href="route('bookings.mine')" :active="request()->routeIs('bookings.mine')" wire:navigate>
+                        Личный кабинет
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -120,35 +98,13 @@ new class extends Component
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
-            @auth
-                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
-                    {{ __('Dashboard') }}
-                </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('search.index')" :active="request()->routeIs('search.*')" wire:navigate>
+                Поиск номеров
+            </x-responsive-nav-link>
 
-                <x-responsive-nav-link :href="route('payments.index')" :active="request()->routeIs('payments.*')" wire:navigate>
-                    {{ __('Payments') }}
-                </x-responsive-nav-link>
-
-                <x-responsive-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.*')" wire:navigate>
-                    {{ __('Bookings') }}
-                </x-responsive-nav-link>
-
-                <x-responsive-nav-link :href="route('rooms.index')" :active="request()->routeIs('rooms.*')" wire:navigate>
-                    {{ __('Rooms') }}
-                </x-responsive-nav-link>
-
-                <x-responsive-nav-link :href="route('roomTypes.index')" :active="request()->routeIs('roomTypes.*')" wire:navigate>
-                    {{ __('Room Types') }}
-                </x-responsive-nav-link>
-
-                <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')" wire:navigate>
-                    {{ __('Users') }}
-                </x-responsive-nav-link>
-            @else
-                <x-responsive-nav-link :href="route('search.index')" :active="request()->routeIs('search.*')" wire:navigate>
-                    Поиск номеров
-                </x-responsive-nav-link>
-            @endauth
+            <x-responsive-nav-link :href="route('bookings.mine')" :active="request()->routeIs('bookings.mine')" wire:navigate>
+                Личный кабинет
+            </x-responsive-nav-link>
         </div>
 
         <!-- Responsive Settings Options -->

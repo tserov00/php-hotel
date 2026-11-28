@@ -85,4 +85,12 @@ class BookingService
             return $booking;
         }, attempts: 3);
     }
+
+    public function cancelBooking(Booking $booking) {
+        if ($booking->status == BookingStatus::canceled) {
+            throw ValidationException::withMessages(['booking' => 'Это бронирование уже отменено']);
+        }
+        $booking->status = BookingStatus::canceled;
+        $booking->save();
+    }
 }

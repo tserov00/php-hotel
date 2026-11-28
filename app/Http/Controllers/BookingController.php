@@ -9,12 +9,24 @@ use App\Services\BookingService;
 use App\Enums\PaymentMethod;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
+use App\Enums\UserRole;
+use Symfony\Component\Finder\Exception\AccessDeniedException;
 
 class BookingController extends Controller
 {
     public function index()
     {
         return view('bookings.index', ['bookings' => Booking::all(), ]);
+    }
+
+    public function indexForUser(Request $request): View
+    {
+        $bookings = Booking::with('room.roomType')
+            ->where('user_id', $request->user()->id)
+            ->orderByDesc('check_in')
+            ->get();
+
+        return view('bookings.indexForUser', ['bookings' => $bookings]);
     }
 
     public function create(Request $request): View
@@ -94,5 +106,18 @@ class BookingController extends Controller
         $booking->delete();
 
         return response()->json($booking, 200);
+    }
+
+    public function cancelBooking(Request $request, BookingService $bookingService) {
+        $booking = Booking::findOrFail($request->input('bookingId'));
+        $user = $request->user();
+        if ($booking->user_id != $user->id && $user->role != UserRole::Admin) {
+            throw new AccessDeniedException();
+        }
+        $bookingService->cancelBooking($booking);
+
+        return redirect()
+            ->route('bookings.mine')
+            ->with('status', 'Бронирование отменено.');
     }
 }

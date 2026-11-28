@@ -21,6 +21,10 @@ Route::view('profile', 'profile')
 
 Route::middleware(['auth'])->group(function () {
 
+    // Customer account
+    Route::get('/my-bookings', [BookingController::class, 'indexForUser'])->name('bookings.mine');
+    Route::put('/cancel-booking', [BookingController::class, 'cancelBooking'])->name('bookings.cancel');
+
     // Payments
     Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
     Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
