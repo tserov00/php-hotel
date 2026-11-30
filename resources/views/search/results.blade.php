@@ -104,12 +104,12 @@
                                         <p class="hotel-price__label">Цена за ночь</p>
                                         <p class="hotel-price__value">{{ number_format((float) $roomType->price_per_night, 2, ',', ' ') }}</p>
                                     </div>
-                                    <a
-                                        href="{{ route('bookings.create', ['room_type_id' => $roomType->id, 'check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests_count' => $guests]) }}"
+                                    <button
+                                        type="button"
                                         class="hotel-button"
                                     >
                                         Забронировать
-                                    </a>
+                                    </button>
                                 </div>
                             </div>
                         </article>

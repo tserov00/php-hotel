@@ -1,15 +1,11 @@
 <h1>Бронирование #{{ $booking->id }}</h1>
 
-@if (session('status'))
-    <p role="status">{{ session('status') }}</p>
-@endif
-
 <dl>
     <dt>ID пользователя</dt>
     <dd>{{ $booking->user_id }}</dd>
 
-    <dt>Номер</dt>
-    <dd>{{ $booking->room->number }} ({{ $booking->room->roomType->name }})</dd>
+    <dt>ID комнаты</dt>
+    <dd>{{ $booking->room_id }}</dd>
 
     <dt>Дата заезда</dt>
     <dd>{{ $booking->check_in }}</dd>

@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Booking;
-use Illuminate\Http\Request;
-use App\Models\RoomType;
-use App\Services\BookingService;
-use App\Enums\PaymentMethod;
-use Illuminate\Contracts\View\View;
-use Illuminate\Validation\Rule;
+use App\Enums\BookingStatus;
+use App\Enums\RoomStatus;
 use App\Enums\UserRole;
+use App\Models\Booking;
+use App\Models\Room;
+use Illuminate\Http\Request;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
+use Carbon\Carbon;
 
 class BookingController extends Controller
 {
@@ -19,7 +18,7 @@ class BookingController extends Controller
         return view('bookings.index', ['bookings' => Booking::all(), ]);
     }
 
-    public function indexForUser(Request $request): View
+    public function indexForUser(Request $request)
     {
         $bookings = Booking::with('room.roomType')
             ->where('user_id', $request->user()->id)
@@ -29,57 +28,34 @@ class BookingController extends Controller
         return view('bookings.indexForUser', ['bookings' => $bookings]);
     }
 
-    public function create(Request $request): View
+    public function create()
     {
-        $validated = $request->validate([
-            'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
-            'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
-            'guests_count' => ['required', 'integer', 'min:1'],
-        ]);
-
-        return view('bookings.create', [
-            'roomType' => RoomType::findOrFail($validated['room_type_id']),
-            'checkIn' => $validated['check_in'],
-            'checkOut' => $validated['check_out'],
-            'guestsCount' => (int) $validated['guests_count'],
-            'paymentMethods' => PaymentMethod::cases(),
-        ]);
+        return view('bookings.create');
     }
 
-    public function store(Request $request, BookingService $bookingService)
+    public function store(Request $request)
     {
-        $validated = $request->validate([
-            'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
-            'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
-            'guests_count' => ['required', 'integer', 'min:1'],
-            'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
-            'comment' => ['nullable', 'string', 'max:5000'],
-        ]);
+        $room = Room::with('roomType')->findOrFail($request->input('room_id'));
 
-        $booking = $bookingService->createBooking(
-            user: $request->user(),
-            roomTypeId: (int) $validated['room_type_id'],
-            checkIn: $validated['check_in'],
-            checkOut: $validated['check_out'],
-            guestsCount: (int) $validated['guests_count'],
-            paymentMethod: PaymentMethod::from($validated['payment_method']),
-            comment: $validated['comment'] ?? null,
-        );
+        $checkIn = Carbon::parse($request['check_in']);
+        $checkOut = Carbon::parse($request['check_out']);
+        $nights = $checkIn->diffInDays($checkOut);
 
-        if ($request->expectsJson()) {
-            return response()->json($booking, 201);
-        }
+        $totalPrice = $room->roomType->price_per_night * $nights;
 
-        return redirect()
-            ->route('bookings.show', $booking)
-            ->with('status', 'Бронирование подтверждено.');
+        $booking = new Booking($request->only(['check_in', 'check_out', 'guests_count', 'comment', 'room_id']));
+        $booking->user_id = $request->input('user_id');
+        $booking->total_price = $totalPrice;
+        $booking->status = BookingStatus::confirmed;
+
+        $booking->save();
+
+        return response()->json($booking, 201);
     }
 
     public function show(string $id)
     {
-        $booking = Booking::with('room.roomType')->findOrFail($id);
+        $booking = Booking::findOrFail($id);
 
         return view('bookings.show', ['booking' => $booking, ]);
     }
@@ -97,6 +73,7 @@ class BookingController extends Controller
     {
         $booking = Booking::findOrFail($id);
         $booking->update($request->only(['check_in', 'check_out', 'guests_count', 'comment', 'room_id']));
+
         return response()->json($booking, 200);
     }
 
@@ -108,7 +85,8 @@ class BookingController extends Controller
         return response()->json($booking, 200);
     }
 
-    public function cancelBooking(Request $request, BookingService $bookingService) {
+    public function cancelBooking(Request $request, \App\Services\BookingService $bookingService)
+    {
         $booking = Booking::findOrFail($request->input('bookingId'));
         $user = $request->user();
         if ($booking->user_id != $user->id && $user->role != UserRole::Admin) {
