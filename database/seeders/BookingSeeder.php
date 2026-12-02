@@ -8,6 +8,7 @@ use App\Models\Room;
 use App\Models\User;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentMethod;
+use Brick\Math\BigDecimal;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
@@ -53,7 +54,7 @@ class BookingSeeder extends Seeder
 
             $checkIn = Carbon::parse($bookingData['check_in']);
             $checkOut = Carbon::parse($bookingData['check_out']);
-            $nights = $checkIn->diffInDays($checkOut);
+            $nights = (int) $checkIn->diffInDays($checkOut);
 
             $booking = Booking::query()
                 ->where('user_id', $user->id)
@@ -61,12 +62,13 @@ class BookingSeeder extends Seeder
                 ->whereDate('check_in', $bookingData['check_in'])
                 ->first() ?? new Booking();
 
-            $totalPrice = $room->roomType->price_per_night * $nights;
+            $totalPrice = BigDecimal::of((string) $room->roomType->price_per_night)
+                ->multipliedBy($nights);
             $payment = $booking->payment_id
                 ? Payment::find($booking->payment_id)
                 : null;
             $payment ??= new Payment();
-            $payment->amount = $totalPrice;
+            $payment->amount = (string) $totalPrice;
             $payment->method = $bookingData['method'];
             $payment->save();
 
@@ -76,7 +78,6 @@ class BookingSeeder extends Seeder
             $booking->check_in = $bookingData['check_in'];
             $booking->check_out = $bookingData['check_out'];
             $booking->guests_count = $bookingData['guests_count'];
-            $booking->total_price = $totalPrice;
             $booking->status = BookingStatus::confirmed;
             $booking->comment = $bookingData['comment'];
             $booking->save();

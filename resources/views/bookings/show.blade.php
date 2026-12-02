@@ -17,7 +17,7 @@
     <dd>{{ $booking->guests_count }}</dd>
 
     <dt>Итоговая цена</dt>
-    <dd>{{ $booking->total_price }}</dd>
+    <dd>{{ number_format((float) ($booking->payment?->amount ?? 0), 2, ',', ' ') }}</dd>
 
     <dt>Статус</dt>
     <dd>{{ $booking->status instanceof \App\Enums\BookingStatus ? $booking->status->value : $booking->status }}</dd>

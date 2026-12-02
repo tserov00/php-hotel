@@ -87,7 +87,7 @@
                                     </div>
                                     <div>
                                         <dt class="hotel-card__meta-label">Стоимость</dt>
-                                        <dd class="hotel-card__meta-value">{{ number_format((float) $booking->total_price, 2, ',', ' ') }}</dd>
+                                        <dd class="hotel-card__meta-value">{{ number_format((float) ($booking->payment?->amount ?? 0), 2, ',', ' ') }}</dd>
                                     </div>
                                 </dl>
 

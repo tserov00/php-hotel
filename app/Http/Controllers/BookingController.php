@@ -3,24 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Enums\BookingStatus;
-use App\Enums\RoomStatus;
 use App\Enums\UserRole;
 use App\Models\Booking;
-use App\Models\Room;
 use Illuminate\Http\Request;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
-use Carbon\Carbon;
 
 class BookingController extends Controller
 {
     public function index()
     {
-        return view('bookings.index', ['bookings' => Booking::all(), ]);
+        return view('bookings.index', ['bookings' => Booking::with('payment')->get()]);
     }
 
     public function indexForUser(Request $request)
     {
-        $bookings = Booking::with('room.roomType')
+        $bookings = Booking::with(['room.roomType', 'payment'])
             ->where('user_id', $request->user()->id)
             ->orderByDesc('check_in')
             ->get();
@@ -28,34 +25,35 @@ class BookingController extends Controller
         return view('bookings.indexForUser', ['bookings' => $bookings]);
     }
 
-    public function create()
+    public function store(Request $request, \App\Services\BookingService $bookingService)
     {
-        return view('bookings.create');
-    }
+        $validated = $request->validate([
+            'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
+            'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
+            'payment_method' => ['required', \Illuminate\Validation\Rule::enum(\App\Enums\PaymentMethod::class)],
+            'guests_count' => ['required', 'integer', 'min:1'],
+            'comment' => ['nullable', 'string', 'max:5000'],
+        ]);
 
-    public function store(Request $request)
-    {
-        $room = Room::with('roomType')->findOrFail($request->input('room_id'));
+        $bookingService->createBooking(
+            user: $request->user(),
+            roomType: \App\Models\RoomType::findOrFail((int) $validated['room_type_id']),
+            check_in: $validated['check_in'],
+            check_out: $validated['check_out'],
+            paymentMethod: \App\Enums\PaymentMethod::from($validated['payment_method']),
+            guestsCount: (int) $validated['guests_count'],
+            comment: $validated['comment'] ?? '',
+        );
 
-        $checkIn = Carbon::parse($request['check_in']);
-        $checkOut = Carbon::parse($request['check_out']);
-        $nights = $checkIn->diffInDays($checkOut);
-
-        $totalPrice = $room->roomType->price_per_night * $nights;
-
-        $booking = new Booking($request->only(['check_in', 'check_out', 'guests_count', 'comment', 'room_id']));
-        $booking->user_id = $request->input('user_id');
-        $booking->total_price = $totalPrice;
-        $booking->status = BookingStatus::confirmed;
-
-        $booking->save();
-
-        return response()->json($booking, 201);
+        return redirect()
+            ->route('bookings.mine')
+            ->with('status', 'Бронирование создано.');
     }
 
     public function show(string $id)
     {
-        $booking = Booking::findOrFail($id);
+        $booking = Booking::with('payment')->findOrFail($id);
 
         return view('bookings.show', ['booking' => $booking, ]);
     }

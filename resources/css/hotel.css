@@ -360,6 +360,35 @@
     border-top: 1px solid var(--hotel-border);
 }
 
+.hotel-booking-confirmation {
+    flex: 1 1 100%;
+}
+
+.hotel-booking-confirmation > summary {
+    display: inline-flex;
+    width: 100%;
+    list-style: none;
+    cursor: pointer;
+}
+
+.hotel-booking-confirmation > summary::-webkit-details-marker {
+    display: none;
+}
+
+.hotel-booking-confirmation__panel {
+    margin-top: 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--hotel-border);
+    border-radius: 0.75rem;
+    background: var(--hotel-surface);
+}
+
+.hotel-booking-confirmation__actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
 .hotel-price__value {
     margin-top: 0.25rem;
     color: var(--hotel-text);

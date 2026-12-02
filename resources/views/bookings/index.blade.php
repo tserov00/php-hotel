@@ -1,7 +1,7 @@
 <h1>Бронирования</h1>
 
 <p>
-    <a href="{{ route('bookings.create') }}">Создать бронирование</a>
+    <a href="{{ route('search.index') }}">Найти комнату</a>
 </p>
 
 @if ($bookings->isEmpty())
@@ -34,7 +34,7 @@
                     <td>{{ $booking->check_in }}</td>
                     <td>{{ $booking->check_out }}</td>
                     <td>{{ $booking->guests_count }}</td>
-                    <td>{{ $booking->total_price }}</td>
+                    <td>{{ number_format((float) ($booking->payment?->amount ?? 0), 2, ',', ' ') }}</td>
                     <td>{{ $booking->status instanceof \App\Enums\BookingStatus ? $booking->status->value : $booking->status }}</td>
                     <td>
                         <form method="GET" action="{{ route('bookings.edit', $booking->id) }}">
