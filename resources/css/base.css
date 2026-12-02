@@ -1,0 +1,70 @@
+:root {
+    --ui-page: #f3f4f6;
+    --ui-surface: #ffffff;
+    --ui-heading: #1f2937;
+    --ui-text: #111827;
+    --ui-muted: #4b5563;
+    --ui-subtle: #6b7280;
+    --ui-border: #d1d5db;
+    --ui-border-soft: #f3f4f6;
+    --ui-hover: #f3f4f6;
+    --ui-input: #ffffff;
+    --ui-input-border: #d1d5db;
+    --ui-accent: #6366f1;
+    --ui-success: #16a34a;
+    --ui-error: #dc2626;
+    --ui-button: #1f2937;
+    --ui-button-text: #ffffff;
+    --ui-button-hover: #374151;
+    --ui-button-active: #111827;
+}
+
+.site-body {
+    font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+    color: var(--ui-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+.is-modal-open {
+    overflow-y: hidden;
+}
+
+.screen-reader-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ui-page: #111827;
+        --ui-surface: #1f2937;
+        --ui-heading: #e5e7eb;
+        --ui-text: #f3f4f6;
+        --ui-muted: #9ca3af;
+        --ui-subtle: #9ca3af;
+        --ui-border: #6b7280;
+        --ui-border-soft: #374151;
+        --ui-hover: #374151;
+        --ui-input: #111827;
+        --ui-input-border: #374151;
+        --ui-accent: #4f46e5;
+        --ui-success: #4ade80;
+        --ui-error: #f87171;
+        --ui-button: #e5e7eb;
+        --ui-button-text: #1f2937;
+        --ui-button-hover: #ffffff;
+        --ui-button-active: #d1d5db;
+    }
+}

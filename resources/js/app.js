@@ -1,1 +1,1 @@
-//
+import './booking.js';

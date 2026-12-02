@@ -1,5 +1,11 @@
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import './base.css';
+@import './layout.css';
+@import './components.css';
+@import './forms.css';
+@import './welcome.css';
 @import './hotel.css';
+@import './booking.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss/utilities';

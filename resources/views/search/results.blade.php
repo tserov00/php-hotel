@@ -14,7 +14,7 @@
         </div>
     </x-slot>
 
-    <main class="hotel-page">
+    <main class="hotel-page" data-booking-results data-selected-room-type="{{ auth()->check() ? $selectedRoomTypeId : '' }}">
         <div class="hotel-container hotel-container--wide">
             @if ($errors->any())
                 <div class="hotel-notice hotel-notice--error" role="alert">
@@ -23,6 +23,12 @@
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
+                </div>
+            @endif
+
+            @if (auth()->check() && $selectedRoomTypeId && ! $roomTypes->contains('id', $selectedRoomTypeId))
+                <div class="hotel-notice hotel-notice--error" role="alert">
+                    Выбранный номер уже недоступен на эти даты. Выберите другой вариант.
                 </div>
             @endif
 
@@ -114,31 +120,28 @@
                                         <p class="hotel-price__label">Цена за ночь</p>
                                         <p class="hotel-price__value">{{ number_format((float) $roomType->price_per_night, 2, ',', ' ') }}</p>
                                     </div>
-                                    <details class="hotel-booking-confirmation" @if ($errors->any()) open @endif>
-                                        <summary class="hotel-button">Забронировать</summary>
-                                        <div class="hotel-booking-confirmation__panel">
-                                            <h4 class="hotel-section-title">Подтвердите бронирование</h4>
-                                            <p class="hotel-muted-copy">
-                                                {{ $roomType->name }} · {{ $checkIn->format('d.m.Y') }}—{{ $checkOut->format('d.m.Y') }} · {{ $guests }} гостей
-                                            </p>
-                                            <p class="hotel-muted-copy">Способ оплаты: картой.</p>
-                                            <p class="hotel-notice hotel-notice--error" data-booking-error role="alert" hidden></p>
-                                            <div class="hotel-booking-confirmation__actions">
-                                                <button
-                                                    type="button"
-                                                    class="hotel-button"
-                                                    data-booking-confirm
-                                                    data-url="{{ route('bookings.store') }}"
-                                                    data-room-type-id="{{ $roomType->id }}"
-                                                    data-check-in="{{ $checkIn->toDateString() }}"
-                                                    data-check-out="{{ $checkOut->toDateString() }}"
-                                                    data-guests-count="{{ $guests }}"
-                                                >
-                                                    Подтвердить
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </details>
+                                    @auth
+                                        <button
+                                            type="button"
+                                            class="hotel-button"
+                                            aria-haspopup="dialog"
+                                            aria-controls="booking-confirmation"
+                                            data-booking-open
+                                            data-room-type-id="{{ $roomType->id }}"
+                                            data-room-name="{{ $roomType->name }}"
+                                            data-total-price="{{ number_format((float) $totalPrices[$roomType->id], 2, ',', ' ') }}"
+                                            data-auth-url="{{ route('bookings.prepare', ['room_type_id' => $roomType->id, 'check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests_count' => $guests]) }}"
+                                        >
+                                            Забронировать
+                                        </button>
+                                    @else
+                                        <a
+                                            class="hotel-button"
+                                            href="{{ route('bookings.prepare', ['room_type_id' => $roomType->id, 'check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests_count' => $guests]) }}"
+                                        >
+                                            Забронировать
+                                        </a>
+                                    @endauth
                                 </div>
                             </div>
                         </article>
@@ -148,56 +151,9 @@
         </div>
     </main>
 
-    <script>
-        document.addEventListener('click', async (event) => {
-            const button = event.target.closest('[data-booking-confirm]');
-            if (!button) return;
-
-            const panel = button.closest('.hotel-booking-confirmation__panel');
-            const errorMessage = panel.querySelector('[data-booking-error]');
-            const originalText = button.textContent.trim();
-            button.disabled = true;
-            button.textContent = 'Отправляем…';
-            errorMessage.hidden = true;
-
-            try {
-                const response = await fetch(button.dataset.url, {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    },
-                    body: JSON.stringify({
-                        room_type_id: button.dataset.roomTypeId,
-                        check_in: button.dataset.checkIn,
-                        check_out: button.dataset.checkOut,
-                        guests_count: Number(button.dataset.guestsCount),
-                        payment_method: 'card',
-                    }),
-                });
-
-                if (response.redirected) {
-                    window.location.assign(response.url);
-                    return;
-                }
-
-                if (response.ok) {
-                    window.location.assign('{{ route('bookings.mine') }}');
-                    return;
-                }
-
-                const result = await response.json().catch(() => ({}));
-                errorMessage.textContent = Object.values(result.errors ?? {}).flat().join(' ')
-                    || 'Не удалось создать бронирование. Попробуйте ещё раз.';
-                errorMessage.hidden = false;
-            } catch {
-                errorMessage.textContent = 'Не удалось отправить запрос. Проверьте соединение и попробуйте ещё раз.';
-                errorMessage.hidden = false;
-            } finally {
-                button.disabled = false;
-                button.textContent = originalText;
-            }
-        });
-    </script>
+    @auth
+        @if ($roomTypes->isNotEmpty())
+            <x-booking-confirmation :check-in="$checkIn" :check-out="$checkOut" :guests="$guests" :nights="$nights" />
+        @endif
+    @endauth
 </x-app-layout>
