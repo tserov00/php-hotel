@@ -82,7 +82,7 @@
                         <article class="hotel-room-card">
                             @if (filled($roomType->photo_path))
                                 <img
-                                    src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($roomType->photo_path) }}"
+                                    src="{{ asset($roomType->photo_path) }}"
                                     alt="{{ $roomType->name }}"
                                     class="hotel-room-card__image"
                                 >

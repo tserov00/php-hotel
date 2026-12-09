@@ -7,5 +7,6 @@
 @import './welcome.css';
 @import './hotel.css';
 @import './booking.css';
+@import './admin.css';
 
 @import 'tailwindcss/utilities';

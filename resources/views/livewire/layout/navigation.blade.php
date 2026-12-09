@@ -37,6 +37,30 @@ new class extends Component
                     <x-nav-link :href="route('bookings.mine')" :active="request()->routeIs('bookings.mine')" wire:navigate>
                         Личный кабинет
                     </x-nav-link>
+
+                    @auth
+                        @if (auth()->user()->hasRole('admin'))
+                            <div class="site-nav__admin">
+                                <x-dropdown align="left" width="48">
+                                    <x-slot name="trigger">
+                                        <button type="button" class="nav-link" :aria-expanded="open.toString()" aria-controls="admin-navigation" @keydown.escape="open = false">
+                                            Администрировать
+                                        </button>
+                                    </x-slot>
+
+                                    <x-slot name="content">
+                                        <div id="admin-navigation">
+                                            <x-dropdown-link :href="route('bookings.index')" wire:navigate>Бронирования</x-dropdown-link>
+                                            <x-dropdown-link :href="route('payments.index')" wire:navigate>Платежи</x-dropdown-link>
+                                            <x-dropdown-link :href="route('rooms.index')" wire:navigate>Комнаты</x-dropdown-link>
+                                            <x-dropdown-link :href="route('roomTypes.index')" wire:navigate>Типы комнат</x-dropdown-link>
+                                            <x-dropdown-link :href="route('users.index')" wire:navigate>Пользователи</x-dropdown-link>
+                                        </div>
+                                    </x-slot>
+                                </x-dropdown>
+                            </div>
+                        @endif
+                    @endauth
                 </div>
             </div>
 
@@ -105,6 +129,19 @@ new class extends Component
             <x-responsive-nav-link :href="route('bookings.mine')" :active="request()->routeIs('bookings.mine')" wire:navigate>
                 Личный кабинет
             </x-responsive-nav-link>
+
+            @auth
+                @if (auth()->user()->hasRole('admin'))
+                    <details class="site-nav__admin-mobile">
+                        <summary class="mobile-nav-link">Администрировать</summary>
+                        <x-responsive-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.index', 'bookings.show')" wire:navigate>Бронирования</x-responsive-nav-link>
+                        <x-responsive-nav-link :href="route('payments.index')" :active="request()->routeIs('payments.*')" wire:navigate>Платежи</x-responsive-nav-link>
+                        <x-responsive-nav-link :href="route('rooms.index')" :active="request()->routeIs('rooms.*')" wire:navigate>Комнаты</x-responsive-nav-link>
+                        <x-responsive-nav-link :href="route('roomTypes.index')" :active="request()->routeIs('roomTypes.*')" wire:navigate>Типы комнат</x-responsive-nav-link>
+                        <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')" wire:navigate>Пользователи</x-responsive-nav-link>
+                    </details>
+                @endif
+            @endauth
         </div>
 
         <!-- Responsive Settings Options -->

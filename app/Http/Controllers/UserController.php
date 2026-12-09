@@ -58,14 +58,16 @@ class UserController extends Controller
     public function update(Request $request, string $id)
     {
         $user = User::findOrFail($id);
-        $user->update($request->only(['name', 'email', 'password', 'phone']));
-        return response()->json($user, 200);
-    }
 
-    public function destroy(string $id)
-    {
-        $user = User::findOrFail($id);
-        $user->delete();
-        return response()->json($user, 200);
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+        ]);
+
+        $user->update([
+            'name' => $request->input('name'),
+        ]);
+
+        return redirect()->route('users.show', $user->id)
+            ->with('status', 'Имя пользователя обновлено.');
     }
 }

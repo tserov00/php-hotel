@@ -14,7 +14,11 @@ class BookingController extends Controller
 {
     public function index()
     {
-        return view('bookings.index', ['bookings' => Booking::with('payment')->get()]);
+        $bookings = Booking::with(['user', 'room.roomType', 'payment'])
+            ->orderByDesc('check_in')
+            ->get();
+
+        return view('bookings.index', ['bookings' => $bookings]);
     }
 
     public function indexForUser(Request $request)
@@ -72,44 +76,30 @@ class BookingController extends Controller
 
     public function show(string $id)
     {
-        $booking = Booking::with('payment')->findOrFail($id);
+        $booking = Booking::with(['user', 'room.roomType', 'payment'])->findOrFail($id);
 
-        return view('bookings.show', ['booking' => $booking, ]);
-    }
-
-    public function edit(string $id)
-    {
-        $booking = Booking::findOrFail($id);
-
-        return view('bookings.edit', [
-            'booking' => $booking,
-        ]);
-    }
-
-    public function update(Request $request, string $id)
-    {
-        $booking = Booking::findOrFail($id);
-        $booking->update($request->only(['check_in', 'check_out', 'guests_count', 'comment', 'room_id']));
-
-        return response()->json($booking, 200);
-    }
-
-    public function destroy(string $id)
-    {
-        $booking = Booking::findOrFail($id);
-        $booking->delete();
-
-        return response()->json($booking, 200);
+        return view('bookings.show', ['booking' => $booking]);
     }
 
     public function cancelBooking(Request $request, BookingService $bookingService)
     {
+        $request->validate([
+            'bookingId' => ['required', 'integer', 'min:1'],
+        ]);
+
         $booking = Booking::findOrFail($request->input('bookingId'));
         $user = $request->user();
+
         if ($booking->user_id != $user->id && !$user->hasRole('admin')) {
             throw new AccessDeniedException();
         }
+
         $bookingService->cancelBooking($booking);
+
+        if ($user->hasRole('admin')) {
+            return redirect()->route('bookings.index')
+                ->with('status', 'Бронирование отменено.');
+        }
 
         return redirect()
             ->route('bookings.mine')

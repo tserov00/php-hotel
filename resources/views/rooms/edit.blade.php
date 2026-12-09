@@ -1,43 +1,15 @@
-<h1>Редактировать номер</h1>
-
-<form method="POST" action="{{ route('rooms.update', $room->id) }}">
-    @csrf
-    @method('PUT')
-
-    <label>
-        ID типа номера
-        <input
-            type="number"
-            name="room_type_id"
-            value="{{ old('room_type_id', $room->room_type_id) }}"
-            min="1"
-            required
-        >
-    </label>
-
-    <label>
-        Номер комнаты
-        <input
-            type="number"
-            name="number"
-            value="{{ old('number', $room->number) }}"
-            min="1"
-            step="1"
-            required
-        >
-    </label>
-
-    <label>
-        Этаж
-        <input
-            type="number"
-            name="floor"
-            value="{{ old('floor', $room->floor) }}"
-            required
-        >
-    </label>
-
-    <button type="submit">Сохранить изменения</button>
-</form>
-
-<p><a href="{{ route('rooms.show', $room->id) }}">К комнате</a></p>
+<x-admin-layout title="Редактировать комнату" section="rooms" :description="'Комната '.$room->number">
+    <x-slot name="actions"><a class="hotel-button hotel-button--secondary" href="{{ route('rooms.show', $room->id) }}">К комнате</a></x-slot>
+    <section class="hotel-panel admin-panel">
+        <div class="admin-panel__heading"><h2 class="hotel-section-title">Параметры комнаты</h2></div>
+        <form class="admin-form" method="POST" action="{{ route('rooms.update', $room->id) }}">
+            @csrf
+            @method('PUT')
+            @include('rooms._form')
+            <div class="admin-form__wide admin-actions admin-actions--footer">
+                <button class="hotel-button" type="submit">Сохранить изменения</button>
+                <a class="hotel-button hotel-button--secondary" href="{{ route('rooms.show', $room->id) }}">Отмена</a>
+            </div>
+        </form>
+    </section>
+</x-admin-layout>

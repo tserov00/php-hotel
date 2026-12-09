@@ -1,39 +1,20 @@
-<h1>Редактировать пользователя</h1>
+<x-admin-layout title="Изменить имя пользователя" section="users" :description="$user->email">
+    <x-slot name="actions"><a class="hotel-button hotel-button--secondary" href="{{ route('users.show', $user->id) }}">К пользователю</a></x-slot>
 
-<form method="POST" action="{{ route('users.update', $user->id) }}">
-    @csrf
-    @method('PUT')
-
-    <label>
-        Имя
-        <input
-            type="text"
-            name="name"
-            value="{{ old('name', $user->name) }}"
-            required
-        >
-    </label>
-
-    <label>
-        Email
-        <input
-            type="email"
-            name="email"
-            value="{{ old('email', $user->email) }}"
-            required
-        >
-    </label>
-
-    <label>
-        Телефон
-        <input
-            type="tel"
-            name="phone"
-            value="{{ old('phone', $user->phone) }}"
-        >
-    </label>
-
-    <button type="submit">Сохранить изменения</button>
-</form>
-
-<p><a href="{{ route('users.show', $user->id) }}">К пользователю</a></p>
+    <section class="hotel-panel admin-panel">
+        <div class="admin-panel__heading"><h2 class="hotel-section-title">Имя пользователя</h2></div>
+        <form class="admin-form" method="POST" action="{{ route('users.update', $user->id) }}">
+            @csrf
+            @method('PUT')
+            <div class="admin-form__wide">
+                <label class="hotel-label" for="name">Имя</label>
+                <input class="hotel-input" id="name" type="text" name="name" value="{{ old('name', $user->name) }}" maxlength="255" autocomplete="name" required>
+                <x-input-error :messages="$errors->get('name')" />
+            </div>
+            <div class="admin-form__wide admin-actions admin-actions--footer">
+                <button class="hotel-button" type="submit">Сохранить изменения</button>
+                <a class="hotel-button hotel-button--secondary" href="{{ route('users.show', $user->id) }}">Отмена</a>
+            </div>
+        </form>
+    </section>
+</x-admin-layout>

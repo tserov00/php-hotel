@@ -80,6 +80,19 @@
     align-items: center;
 }
 
+.site-nav__admin {
+    display: flex;
+    align-items: center;
+}
+
+.site-nav__admin-mobile summary {
+    cursor: pointer;
+}
+
+.site-nav__admin-mobile > a {
+    padding-inline-start: 1.5rem;
+}
+
 .site-nav__logo {
     display: block;
     width: auto;
