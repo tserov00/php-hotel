@@ -42,6 +42,11 @@ class BookedServiceSeeder extends Seeder
                 'check_in' => '2030-05-20',
                 'service_code' => 'meals',
             ],
+            [
+                'email' => 'darya@example.com',
+                'check_in' => '2030-05-25',
+                'service_code' => 'breakfast_dinner',
+            ],
         ];
 
         $resolver = new QuantityCalculatorResolver();

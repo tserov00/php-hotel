@@ -16,6 +16,11 @@ class UserSeeder extends Seeder
             ['name' => 'Вера Смирнова', 'email' => 'vera@example.com', 'phone' => '+70000000003'],
             ['name' => 'Глеб Соколов', 'email' => 'gleb@example.com', 'phone' => '+70000000004'],
             ['name' => 'Дарья Кузнецова', 'email' => 'darya@example.com', 'phone' => '+70000000005'],
+            ['name' => 'Елена Попова', 'email' => 'elena@example.com', 'phone' => '+70000000006'],
+            ['name' => 'Игорь Васильев', 'email' => 'igor@example.com', 'phone' => '+70000000007'],
+            ['name' => 'Михаил Новиков', 'email' => 'mikhail@example.com', 'phone' => '+70000000008'],
+            ['name' => 'Наталья Морозова', 'email' => 'natalia@example.com', 'phone' => '+70000000009'],
+            ['name' => 'Олег Волков', 'email' => 'oleg@example.com', 'phone' => '+70000000010'],
         ];
 
         foreach ($users as $userData) {
@@ -35,7 +40,7 @@ class UserSeeder extends Seeder
             ['email' => 'admin@example.com'],
             [
                 'name' => 'admin',
-                'phone' => '+70000000006',
+                'phone' => '+70000000011',
                 'password' => Hash::make('admin123'),
             ]
         );

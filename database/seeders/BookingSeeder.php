@@ -45,6 +45,42 @@ class BookingSeeder extends Seeder
                 'method' => PaymentMethod::card,
                 'comment' => 'Тестовое бронирование 3',
             ],
+            [
+                'email' => 'gleb@example.com',
+                'room_number' => '111',
+                'check_in' => '2030-05-05',
+                'check_out' => '2030-05-09',
+                'guests_count' => 1,
+                'method' => PaymentMethod::card,
+                'comment' => 'Командировка, тихая комната.',
+            ],
+            [
+                'email' => 'darya@example.com',
+                'room_number' => '401',
+                'check_in' => '2030-05-25',
+                'check_out' => '2030-05-29',
+                'guests_count' => 4,
+                'method' => PaymentMethod::card,
+                'comment' => 'Семейный отдых с детьми.',
+            ],
+            [
+                'email' => 'elena@example.com',
+                'room_number' => '221',
+                'check_in' => '2030-06-01',
+                'check_out' => '2030-06-06',
+                'guests_count' => 2,
+                'method' => PaymentMethod::cash,
+                'comment' => 'Поездка на двоих.',
+            ],
+            [
+                'email' => 'igor@example.com',
+                'room_number' => '121',
+                'check_in' => '2030-06-10',
+                'check_out' => '2030-06-12',
+                'guests_count' => 1,
+                'method' => PaymentMethod::card,
+                'comment' => 'Короткая деловая поездка.',
+            ],
         ];
 
         foreach ($bookings as $bookingData) {
