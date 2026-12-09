@@ -130,7 +130,6 @@
                                             data-room-type-id="{{ $roomType->id }}"
                                             data-room-name="{{ $roomType->name }}"
                                             data-total-price="{{ number_format((float) $totalPrices[$roomType->id], 2, ',', ' ') }}"
-                                            data-auth-url="{{ route('bookings.prepare', ['room_type_id' => $roomType->id, 'check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests_count' => $guests]) }}"
                                         >
                                             Забронировать
                                         </button>

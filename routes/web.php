@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PaymentGatewayController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\RoomTypeController;
 use App\Http\Controllers\SearchController;
@@ -27,7 +28,10 @@ Route::middleware(['auth'])->group(function () {
 
     // Bookings
     Route::get('/bookings/prepare', [BookingController::class, 'prepare'])->name('bookings.prepare');
-    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+
+    // Payment gateway
+    Route::get('/checkout', [PaymentGatewayController::class, 'show'])->name('checkout.show');
+    Route::post('/checkout/pay', [PaymentGatewayController::class, 'pay'])->name('checkout.pay');
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {

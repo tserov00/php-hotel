@@ -9,17 +9,14 @@
 >
     <form
         class="booking-dialog__content"
-        method="POST"
-        action="{{ route('bookings.store') }}"
+        method="GET"
+        action="{{ route('checkout.show') }}"
         data-booking-form
-        data-success-url="{{ route('bookings.mine') }}"
     >
-        @csrf
         <input type="hidden" name="room_type_id" value="">
         <input type="hidden" name="check_in" value="{{ $checkIn->toDateString() }}">
         <input type="hidden" name="check_out" value="{{ $checkOut->toDateString() }}">
         <input type="hidden" name="guests_count" value="{{ $guests }}">
-        <input type="hidden" name="payment_method" value="card">
 
         <div class="booking-dialog__header">
             <div>
@@ -60,9 +57,8 @@
         </div>
 
         <p id="booking-dialog-description" class="booking-dialog__description">
-            Оплата картой. Нажмите «Подтвердить», чтобы оплатить и оформить бронирование.
+            После подтверждения вы перейдёте на страницу оплаты. Бронирование появится только после успешной оплаты.
         </p>
-        <p class="hotel-notice hotel-notice--error booking-dialog__error" data-booking-error role="alert" tabindex="-1" hidden></p>
 
         <div class="booking-dialog__actions">
             <button type="button" class="hotel-button hotel-button--secondary" data-booking-close>Отмена</button>

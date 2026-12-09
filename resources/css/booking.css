@@ -106,11 +106,6 @@
     line-height: 1.6;
 }
 
-.booking-dialog__error {
-    margin-top: 1rem;
-    margin-bottom: 0;
-}
-
 .booking-dialog__actions {
     display: flex;
     justify-content: flex-end;

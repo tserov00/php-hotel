@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\PaymentMethod;
 use App\Models\Booking;
-use App\Models\RoomType;
 use App\Services\BookingService;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
 
 class BookingController extends Controller
@@ -46,32 +43,6 @@ class BookingController extends Controller
             'guests' => $validated['guests_count'],
             'booking' => $validated['room_type_id'],
         ]);
-    }
-
-    public function store(Request $request, BookingService $bookingService)
-    {
-        $validated = $request->validate([
-            'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
-            'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
-            'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
-            'guests_count' => ['required', 'integer', 'min:1'],
-            'comment' => ['nullable', 'string', 'max:5000'],
-        ]);
-
-        $bookingService->createBooking(
-            user: $request->user(),
-            roomType: RoomType::findOrFail((int) $validated['room_type_id']),
-            check_in: $validated['check_in'],
-            check_out: $validated['check_out'],
-            paymentMethod: PaymentMethod::from($validated['payment_method']),
-            guestsCount: (int) $validated['guests_count'],
-            comment: $validated['comment'] ?? '',
-        );
-
-        return redirect()
-            ->route('bookings.mine')
-            ->with('status', 'Бронирование создано.');
     }
 
     public function show(string $id)
