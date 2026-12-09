@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
     public function index()
     {
-        return view('users.index', ['users' => User::all()]);
+        return view('users.index', ['users' => User::with('roles')->get()]);
     }
 
     public function create()
@@ -19,8 +21,28 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
-        $user = User::create($request->only(['name', 'email', 'password', 'phone']));
-        return response()->json($user, 201);
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'phone' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        $user = DB::transaction(function () use ($request) {
+            $user = User::create([
+                'name' => $request->input('name'),
+                'email' => $request->input('email'),
+                'password' => Hash::make($request->input('password')),
+                'phone' => $request->input('phone'),
+            ]);
+
+            $user->syncRoles(['user']);
+
+            return $user;
+        });
+
+        return redirect()->route('users.show', $user->id)
+            ->with('status', 'Пользователь создан.');
     }
 
     public function show(string $id)

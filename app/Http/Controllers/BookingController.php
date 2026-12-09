@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PaymentMethod;
-use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\RoomType;
 use App\Services\BookingService;
@@ -107,7 +106,7 @@ class BookingController extends Controller
     {
         $booking = Booking::findOrFail($request->input('bookingId'));
         $user = $request->user();
-        if ($booking->user_id != $user->id && $user->role != UserRole::Admin) {
+        if ($booking->user_id != $user->id && !$user->hasRole('admin')) {
             throw new AccessDeniedException();
         }
         $bookingService->cancelBooking($booking);

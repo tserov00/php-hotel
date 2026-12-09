@@ -25,6 +25,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/my-bookings', [BookingController::class, 'indexForUser'])->name('bookings.mine');
     Route::put('/cancel-booking', [BookingController::class, 'cancelBooking'])->name('bookings.cancel');
 
+    // Bookings
+    Route::get('/bookings/prepare', [BookingController::class, 'prepare'])->name('bookings.prepare');
+    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+});
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
     // Payments
     Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
     Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
@@ -36,8 +42,6 @@ Route::middleware(['auth'])->group(function () {
 
     // Bookings
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
-    Route::get('/bookings/prepare', [BookingController::class, 'prepare'])->name('bookings.prepare');
-    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
     Route::get('/bookings/{id}', [BookingController::class, 'show'])->name('bookings.show');
     Route::get('/bookings/{id}/edit', [BookingController::class, 'edit'])->name('bookings.edit');
     Route::put('/bookings/{id}', [BookingController::class, 'update'])->name('bookings.update');

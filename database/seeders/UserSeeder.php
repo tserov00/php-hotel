@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
@@ -18,14 +19,27 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($users as $userData) {
-            User::updateOrCreate(
+            $user = User::updateOrCreate(
                 ['email' => $userData['email']],
                 [
                     'name' => $userData['name'],
                     'phone' => $userData['phone'],
-                    'password' => 'password',
+                    'password' => Hash::make('password'),
                 ]
             );
+
+            $user->syncRoles(['user']);
         }
+
+        $admin = User::updateOrCreate(
+            ['email' => 'admin@example.com'],
+            [
+                'name' => 'admin',
+                'phone' => '+70000000006',
+                'password' => Hash::make('admin123'),
+            ]
+        );
+
+        $admin->syncRoles(['admin']);
     }
 }
