@@ -4,8 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\PaymentMethod;
 use App\Models\RoomType;
+use App\Models\Booking;
+use App\Models\BookedService;
+use App\Models\Payment;
+use App\Models\Service;
 use App\Services\BookingService;
 use App\Services\PaymentService;
+use App\Services\ServiceOrderService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,11 +40,7 @@ class PaymentGatewayController extends Controller
             ]);
         }
 
-        $amount = $paymentService->calculateBookingAmount(
-            $roomType,
-            $validated['check_in'],
-            $validated['check_out'],
-        );
+        $amount = $paymentService->calculateBookingAmount($roomType, $validated['check_in'], $validated['check_out']);
 
         return view('payments.checkout', [
             'roomType' => $roomType,
@@ -49,6 +50,24 @@ class PaymentGatewayController extends Controller
             'nights' => (int) $checkIn->diffInDays($checkOut),
             'amount' => (string) $amount,
             'comment' => $validated['comment'] ?? '',
+            'service' => null,
+            'booking' => null,
+            'paymentAction' => route('checkout.pay'),
+            'paymentFields' => [
+                'room_type_id' => $roomType->id,
+                'check_in' => $checkIn->toDateString(),
+                'check_out' => $checkOut->toDateString(),
+                'guests_count' => $guests,
+                'payment_method' => PaymentMethod::card->value,
+                'comment' => $validated['comment'] ?? '',
+            ],
+            'backUrl' => route('search.results', [
+                'check_in' => $checkIn->toDateString(),
+                'check_out' => $checkOut->toDateString(),
+                'guests' => $guests,
+            ]),
+            'backLabel' => 'Вернуться к выбору комнаты',
+            'checkoutDescription' => 'Комната ещё не забронирована. Её доступность будет повторно проверена при оплате.',
         ]);
     }
 
@@ -65,17 +84,8 @@ class PaymentGatewayController extends Controller
 
         DB::transaction(function () use ($request, $validated, $paymentService, $bookingService) {
             $roomType = RoomType::whereKey((int) $validated['room_type_id'])->lockForUpdate()->firstOrFail();
-
-            $amount = $paymentService->calculateBookingAmount(
-                $roomType,
-                $validated['check_in'],
-                $validated['check_out'],
-            );
-
-            $payment = $paymentService->createPayment(
-                $amount,
-                PaymentMethod::from($validated['payment_method']),
-            );
+            $amount = $paymentService->calculateBookingAmount($roomType, $validated['check_in'], $validated['check_out']);
+            $payment = $paymentService->createPayment($amount, PaymentMethod::from($validated['payment_method']));
 
             $bookingService->createBooking(
                 user: $request->user(),
@@ -88,7 +98,175 @@ class PaymentGatewayController extends Controller
             );
         });
 
-        return redirect()->route('bookings.mine')
-            ->with('status', 'Оплата прошла успешно. Бронирование создано.');
+        return $this->paymentResponse($request, route('bookings.mine'), 'Оплата прошла успешно. Бронирование создано.');
+    }
+
+    public function showService(Request $request, Booking $booking, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
+    {
+        abort_if($booking->user_id != $request->user()->id, 403);
+
+        try {
+            $request->validate([
+                'service_id' => ['required', 'integer', 'exists:services,id'],
+                'quantity' => ['sometimes', 'required', 'integer', 'min:1', 'max:4294967295'],
+            ]);
+
+            $service = Service::findOrFail($request->input('service_id'));
+            $serviceOrderService->validateServiceOrder($booking, $service);
+            $quantity = $serviceOrderService->calculateQuantity($booking, $service, ['quantity' => $request->input('quantity')]);
+        } catch (ValidationException $exception) {
+            return redirect()->route('services.index', $booking->id)->withErrors($exception->errors());
+        }
+
+        $amount = $paymentService->calculateServiceAmount($service, $quantity);
+        $booking->load('room.roomType');
+        $checkIn = Carbon::parse($booking->check_in);
+        $checkOut = Carbon::parse($booking->check_out);
+
+        return view('payments.checkout', [
+            'roomType' => $booking->room->roomType,
+            'checkIn' => $checkIn,
+            'checkOut' => $checkOut,
+            'guests' => $booking->guests_count,
+            'nights' => (int) $checkIn->diffInDays($checkOut),
+            'amount' => (string) $amount,
+            'comment' => '',
+            'service' => $service,
+            'booking' => $booking,
+            'quantity' => $quantity,
+            'paymentAction' => route('checkout.service.pay', $booking->id),
+            'paymentFields' => [
+                'service_id' => $service->id,
+                'quantity' => $quantity,
+                'payment_method' => PaymentMethod::card->value,
+            ],
+            'backUrl' => route('services.index', $booking->id),
+            'backLabel' => 'Вернуться к выбору услуг',
+            'checkoutDescription' => 'Услуга будет оформлена для вашего бронирования только после успешной оплаты.',
+        ]);
+    }
+
+    public function payService(Request $request, Booking $booking, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
+    {
+        abort_if($booking->user_id != $request->user()->id, 403);
+
+        $request->validate([
+            'service_id' => ['required', 'integer', 'exists:services,id'],
+            'quantity' => ['sometimes', 'required', 'integer', 'min:1', 'max:4294967295'],
+            'payment_method' => ['required', Rule::in([PaymentMethod::card->value])],
+        ]);
+
+        DB::transaction(function () use ($request, $booking, $paymentService, $serviceOrderService) {
+            $booking = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+            abort_if($booking->user_id != $request->user()->id, 403);
+
+            $service = Service::where('id', $request->input('service_id'))->lockForUpdate()->firstOrFail();
+            $serviceOrderService->validateServiceOrder($booking, $service);
+            $parameters = ['quantity' => $request->input('quantity')];
+            $quantity = $serviceOrderService->calculateQuantity($booking, $service, $parameters);
+            $amount = $paymentService->calculateServiceAmount($service, $quantity);
+            $payment = $paymentService->createPayment($amount, PaymentMethod::card);
+
+            $serviceOrderService->createBookedService($booking, $service, $parameters, $payment->id);
+        });
+
+        return $this->paymentResponse($request, route('services.index', $booking->id), 'Оплата прошла успешно. Услуга оформлена.');
+    }
+
+    public function showMealPlan(Request $request, BookedService $bookedService, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
+    {
+        $booking = $bookedService->booking;
+        $user = $request->user();
+
+        if ($booking->user_id != $user->id && !$user->hasRole('admin')) {
+            abort(403);
+        }
+
+        try {
+            $request->validate(['service_id' => ['required', 'integer', 'exists:services,id']]);
+            $service = Service::findOrFail($request->input('service_id'));
+            $serviceOrderService->validateMealPlanChange($bookedService, $service);
+            $quantity = $serviceOrderService->calculateQuantity($booking, $service, []);
+        } catch (ValidationException $exception) {
+            $redirectUrl = route('services.index', $booking->id);
+
+            if ($user->hasRole('admin')) {
+                $redirectUrl = route('bookings.show', $booking->id);
+            }
+
+            return redirect()->to($redirectUrl)->withErrors($exception->errors());
+        }
+
+        $amount = $paymentService->calculateServiceAmount($service, $quantity);
+        $booking->load('room.roomType');
+        $checkIn = Carbon::parse($booking->check_in);
+        $checkOut = Carbon::parse($booking->check_out);
+
+        return view('payments.checkout', [
+            'roomType' => $booking->room->roomType,
+            'checkIn' => $checkIn,
+            'checkOut' => $checkOut,
+            'guests' => $booking->guests_count,
+            'nights' => (int) $checkIn->diffInDays($checkOut),
+            'amount' => (string) $amount,
+            'comment' => '',
+            'service' => $service,
+            'booking' => $booking,
+            'quantity' => $quantity,
+            'paymentAction' => route('checkout.mealPlan.pay', $bookedService->id),
+            'paymentFields' => [
+                'service_id' => $service->id,
+                'payment_method' => PaymentMethod::card->value,
+            ],
+            'backUrl' => route('services.mealPlan.edit', $bookedService->id),
+            'backLabel' => 'Вернуться к выбору питания',
+            'checkoutDescription' => 'Вы оплачиваете полную стоимость нового пакета питания. После успешной оплаты предыдущий платёж будет возвращён, а пакет заменён.',
+        ]);
+    }
+
+    public function payMealPlan(Request $request, BookedService $bookedService, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
+    {
+        $booking = $bookedService->booking;
+        $user = $request->user();
+
+        if ($booking->user_id != $user->id && !$user->hasRole('admin')) {
+            abort(403);
+        }
+
+        $request->validate(['service_id' => ['required', 'integer', 'exists:services,id'], 'payment_method' => ['required', Rule::in([PaymentMethod::card->value])]]);
+
+        DB::transaction(function () use ($request, $booking, $bookedService, $paymentService, $serviceOrderService) {
+            Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+            $bookedService = BookedService::where('id', $bookedService->id)->lockForUpdate()->firstOrFail();
+            $service = Service::where('id', $request->input('service_id'))->lockForUpdate()->firstOrFail();
+            $serviceOrderService->validateMealPlanChange($bookedService, $service);
+
+            $quantity = $serviceOrderService->calculateQuantity($bookedService->booking, $service, []);
+            $amount = $paymentService->calculateServiceAmount($service, $quantity);
+            $previousPayment = Payment::where('id', $bookedService->payment_id)->lockForUpdate()->firstOrFail();
+            $payment = $paymentService->createPayment($amount, PaymentMethod::card);
+
+            $paymentService->refundPayment($previousPayment);
+            $serviceOrderService->changeMealPlan($bookedService, $service, $payment->id);
+        });
+
+        $redirectUrl = route('services.index', $booking->id);
+
+        if ($user->hasRole('admin')) {
+            $redirectUrl = route('bookings.show', $booking->id);
+        }
+
+        return $this->paymentResponse($request, $redirectUrl, 'Пакет питания изменён. Новый платёж подтверждён, предыдущий возвращён.');
+    }
+
+    private function paymentResponse(Request $request, string $redirectUrl, string $message)
+    {
+        if ($request->expectsJson()) {
+            $request->session()->flash('status', $message);
+
+            return response()->json(['redirect' => $redirectUrl]);
+        }
+
+        return redirect()->to($redirectUrl)->with('status', $message);
     }
 }

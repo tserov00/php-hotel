@@ -3,22 +3,20 @@
         <div class="hotel-page-header">
             <div>
                 <p class="hotel-eyebrow">Платёжный шлюз</p>
-                <h1 class="hotel-page-title">Оплата бронирования</h1>
+                <h1 class="hotel-page-title">Оплата заказа</h1>
             </div>
         </div>
     </x-slot>
 
     <section class="hotel-page">
         <div class="hotel-container checkout-container">
-            @if ($errors->any())
-                <div class="hotel-notice hotel-notice--error" role="alert">
-                    <ul>
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
+            <div class="hotel-notice hotel-notice--error" role="alert" tabindex="-1" data-payment-errors @if (!$errors->any()) hidden @endif>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
 
             <div class="checkout-grid">
                 <section class="hotel-panel checkout-order" aria-labelledby="checkout-order-title">
@@ -31,8 +29,12 @@
                     @endif
 
                     <div class="checkout-order__body">
-                        <p class="hotel-eyebrow">Ваша поездка</p>
-                        <h2 id="checkout-order-title" class="checkout-title">{{ $roomType->name }}</h2>
+                        <p class="hotel-eyebrow">Ваш заказ</p>
+                        <h2 id="checkout-order-title" class="checkout-title">{{ $service?->name ?? $roomType->name }}</h2>
+                        @if ($service)
+                            <p class="checkout-copy">{{ $service->description }}</p>
+                            <p class="checkout-copy">Бронирование №{{ $booking->id }} · {{ $roomType->name }}</p>
+                        @endif
 
                         <dl class="checkout-details">
                             <div>
@@ -51,6 +53,16 @@
                                 <dt>Ночей</dt>
                                 <dd>{{ $nights }}</dd>
                             </div>
+                            @if ($service)
+                                <div>
+                                    <dt>Количество</dt>
+                                    <dd>{{ $quantity }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Цена за единицу</dt>
+                                    <dd>{{ number_format((float) $service->price_per_unit, 2, ',', ' ') }}</dd>
+                                </div>
+                            @endif
                         </dl>
 
                         @if ($comment)
@@ -58,7 +70,7 @@
                         @endif
 
                         <p class="checkout-copy">
-                            Комната ещё не забронирована. Её доступность будет повторно проверена при оплате.
+                            {{ $checkoutDescription }}
                         </p>
                     </div>
                 </section>
@@ -80,14 +92,11 @@
                         <strong>{{ number_format((float) $amount, 2, ',', ' ') }}</strong>
                     </div>
 
-                    <form method="POST" action="{{ route('checkout.pay') }}" autocomplete="off" x-data="{ paying: false }" x-on:submit="paying = true" x-on:pageshow.window="paying = false">
+                    <form method="POST" action="{{ $paymentAction }}" autocomplete="off" data-payment-form data-login-url="{{ route('login') }}">
                         @csrf
-                        <input type="hidden" name="room_type_id" value="{{ $roomType->id }}">
-                        <input type="hidden" name="check_in" value="{{ $checkIn->toDateString() }}">
-                        <input type="hidden" name="check_out" value="{{ $checkOut->toDateString() }}">
-                        <input type="hidden" name="guests_count" value="{{ $guests }}">
-                        <input type="hidden" name="payment_method" value="card">
-                        <input type="hidden" name="comment" value="{{ $comment }}">
+                        @foreach ($paymentFields as $name => $value)
+                            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                        @endforeach
 
                         {{-- У демонстрационных полей нет name, поэтому их значения не отправляются с формой. --}}
                         <div class="checkout-card-fields">
@@ -134,7 +143,7 @@
                                         pattern="[0-9]{3}"
                                         placeholder="123"
                                         title="Введите ровно 3 цифры"
-                                        x-on:input="$el.value = $el.value.replace(/[^0-9]/g, '').slice(0, 3)"
+                                        data-card-cvc
                                         required
                                     >
                                 </div>
@@ -142,16 +151,16 @@
 
                         </div>
 
-                        <button type="submit" class="hotel-button hotel-button--wide hotel-button--large" x-bind:disabled="paying">
+                        <button type="submit" class="hotel-button hotel-button--wide hotel-button--large">
                             {{ $errors->has('payment') ? 'Повторить оплату' : 'Оплатить' }}
                         </button>
                     </form>
 
                     <a
-                        href="{{ route('search.results', ['check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString(), 'guests' => $guests]) }}"
+                        href="{{ $backUrl }}"
                         class="hotel-button hotel-button--secondary hotel-button--wide checkout-back"
                     >
-                        Вернуться к выбору комнаты
+                        {{ $backLabel }}
                     </a>
                 </section>
             </div>

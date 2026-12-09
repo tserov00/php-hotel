@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
             RoomTypeSeeder::class,
             RoomSeeder::class,
             BookingSeeder::class,
+            ServiceSeeder::class,
+            BookedServiceSeeder::class,
         ]);
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\PaymentGatewayController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\RoomTypeController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
 
 Route::get('/', [SearchController::class, 'index'])->name('search.index');
@@ -26,12 +27,24 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/my-bookings', [BookingController::class, 'indexForUser'])->name('bookings.mine');
     Route::put('/cancel-booking', [BookingController::class, 'cancelBooking'])->name('bookings.cancel');
 
+
+    // Services for a customer's booking
+    Route::get('/my-bookings/{booking}/services', [ServiceController::class, 'index'])->name('services.index');
+    Route::post('/my-bookings/{booking}/services', [ServiceController::class, 'store'])->name('services.store');
+    Route::put('/booked-services/{bookedService}/cancel', [ServiceController::class, 'cancelBookedService'])->name('services.cancel');
+    Route::get('/booked-services/{bookedService}/meal-plan', [ServiceController::class, 'editMealPlan'])->name('services.mealPlan.edit');
+    Route::put('/booked-services/{bookedService}/meal-plan', [ServiceController::class, 'changeMealPlan'])->name('services.mealPlan.update');
+
     // Bookings
     Route::get('/bookings/prepare', [BookingController::class, 'prepare'])->name('bookings.prepare');
 
     // Payment gateway
     Route::get('/checkout', [PaymentGatewayController::class, 'show'])->name('checkout.show');
     Route::post('/checkout/pay', [PaymentGatewayController::class, 'pay'])->name('checkout.pay');
+    Route::get('/checkout/services/{booking}', [PaymentGatewayController::class, 'showService'])->name('checkout.service.show');
+    Route::post('/checkout/services/{booking}/pay', [PaymentGatewayController::class, 'payService'])->name('checkout.service.pay');
+    Route::get('/checkout/meal-plans/{bookedService}', [PaymentGatewayController::class, 'showMealPlan'])->name('checkout.mealPlan.show');
+    Route::post('/checkout/meal-plans/{bookedService}/pay', [PaymentGatewayController::class, 'payMealPlan'])->name('checkout.mealPlan.pay');
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
@@ -69,7 +82,5 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
 });
-
-
 
 require __DIR__.'/auth.php';

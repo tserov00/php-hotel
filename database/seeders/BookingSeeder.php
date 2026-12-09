@@ -8,6 +8,7 @@ use App\Models\Room;
 use App\Models\User;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use Brick\Math\BigDecimal;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
@@ -70,6 +71,7 @@ class BookingSeeder extends Seeder
             $payment ??= new Payment();
             $payment->amount = (string) $totalPrice;
             $payment->method = $bookingData['method'];
+            $payment->status = PaymentStatus::confirm;
             $payment->save();
 
             $booking->user_id = $user->id;

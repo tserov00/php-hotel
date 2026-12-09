@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\Payment;
 use App\Models\RoomType;
+use App\Models\Service;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use Brick\Math\BigDecimal;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +31,28 @@ class PaymentService
             ]);
         }
 
-        $payment = Payment::create(['amount' => (string) $amount, 'method' => $method]);
+        $payment = Payment::create([
+            'amount' => (string) $amount,
+            'method' => $method,
+            'status' => PaymentStatus::confirm,
+        ]);
         return $payment;
+    }
+
+    public function calculateServiceAmount(Service $service, int $quantity): BigDecimal
+    {
+        return BigDecimal::of((string) $service->price_per_unit)->multipliedBy($quantity);
+    }
+
+    public function refundPayment(Payment $payment): void
+    {
+        if ($payment->status == PaymentStatus::refunded) {
+            throw ValidationException::withMessages([
+                'payment' => 'Этот платёж уже возвращён.',
+            ]);
+        }
+
+        $payment->status = PaymentStatus::refunded;
+        $payment->save();
     }
 }

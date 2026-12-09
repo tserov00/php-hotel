@@ -98,21 +98,25 @@
                                     </p>
                                 @endif
 
-                                @if ($booking->status === \App\Enums\BookingStatus::confirmed)
-                                    <form
-                                        class="hotel-booking-card__actions"
-                                        method="POST"
-                                        action="{{ route('bookings.cancel') }}"
-                                        onsubmit="return confirm('Вы уверены, что хотите отменить бронирование?')"
-                                    >
-                                        @csrf
-                                        @method('PUT')
-                                        <input type="hidden" name="bookingId" value="{{ $booking->id }}">
-                                        <button type="submit" class="hotel-button hotel-button--danger">
-                                            Отменить бронирование
-                                        </button>
-                                    </form>
-                                @endif
+                                <div class="hotel-booking-card__actions">
+                                    <a class="hotel-button hotel-button--secondary" href="{{ route('services.index', $booking->id) }}">
+                                        Услуги @if ($booking->booked_services_count > 0) ({{ $booking->booked_services_count }}) @endif
+                                    </a>
+                                    @if ($booking->status === \App\Enums\BookingStatus::confirmed)
+                                        <form
+                                            method="POST"
+                                            action="{{ route('bookings.cancel') }}"
+                                            onsubmit="return confirm('Вы уверены, что хотите отменить бронирование?')"
+                                        >
+                                            @csrf
+                                            @method('PUT')
+                                            <input type="hidden" name="bookingId" value="{{ $booking->id }}">
+                                            <button type="submit" class="hotel-button hotel-button--danger">
+                                                Отменить бронирование
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             </div>
                         </article>
                     @endforeach

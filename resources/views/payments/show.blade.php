@@ -5,6 +5,7 @@
         <dl class="admin-details">
             <div><dt>Сумма</dt><dd>{{ number_format((float) $payment->amount, 2, ',', ' ') }}</dd></div>
             <div><dt>Способ оплаты</dt><dd>{{ $payment->method === \App\Enums\PaymentMethod::card ? 'Банковская карта' : 'Наличные' }}</dd></div>
+            <div><dt>Статус</dt><dd><span class="hotel-badge {{ $payment->status === \App\Enums\PaymentStatus::refunded ? 'hotel-badge--muted' : '' }}">{{ $payment->status === \App\Enums\PaymentStatus::refunded ? 'Возвращён' : 'Подтверждён' }}</span></dd></div>
             <div><dt>Дата платежа</dt><dd>{{ $payment->created_at?->format('d.m.Y') ?? '—' }}</dd></div>
             <div><dt>Время</dt><dd>{{ $payment->created_at?->format('H:i') ?? '—' }}</dd></div>
         </dl>

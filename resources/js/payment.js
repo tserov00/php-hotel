@@ -1,6 +1,13 @@
 document.addEventListener('input', (event) => {
     const input = event.target;
-    if (!(input instanceof HTMLInputElement) || !input.matches('[data-card-number]')) return;
+    if (!(input instanceof HTMLInputElement)) return;
+
+    if (input.matches('[data-card-cvc]')) {
+        input.value = input.value.replace(/[^0-9]/g, '').slice(0, 3);
+        return;
+    }
+
+    if (!input.matches('[data-card-number]')) return;
 
     const digitsBeforeCursor = input.value
         .slice(0, input.selectionStart ?? input.value.length)
@@ -14,3 +21,84 @@ document.addEventListener('input', (event) => {
     const cursor = Math.min(digitsBeforeCursor + spacesBeforeCursor, input.value.length);
     input.setSelectionRange(cursor, cursor);
 });
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('[data-payment-form]')) return;
+
+    event.preventDefault();
+
+    const button = form.querySelector('button[type="submit"]');
+    if (button.disabled || !form.reportValidity()) return;
+
+    const errors = document.querySelector('[data-payment-errors]');
+    errors.hidden = true;
+    button.disabled = true;
+    button.textContent = 'Оплата…';
+    let redirecting = false;
+
+    try {
+        // Поля карты не имеют name, поэтому FormData их не включает.
+        const response = await fetch(form.action, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+            body: new FormData(form),
+        });
+
+        if (!form.isConnected) return;
+
+        if (response.status === 401) {
+            form.reset();
+            redirecting = true;
+            window.location.assign(form.dataset.loginUrl);
+            return;
+        }
+
+        if (response.status === 419) {
+            showPaymentErrors(errors, ['Срок действия страницы истёк. Обновите страницу перед оплатой.']);
+            return;
+        }
+
+        if (response.status === 422) {
+            const result = await response.json();
+            showPaymentErrors(errors, Object.values(result.errors).flat());
+            return;
+        }
+
+        if (!response.ok) {
+            showPaymentErrors(errors, ['Не удалось выполнить оплату. Попробуйте ещё раз.']);
+            return;
+        }
+
+        const result = await response.json();
+        form.reset();
+        redirecting = true;
+        window.location.assign(result.redirect);
+    } catch {
+        redirecting = false;
+        showPaymentErrors(errors, ['Не удалось получить результат оплаты. Проверьте соединение и попробуйте ещё раз.']);
+    } finally {
+        if (!redirecting) {
+            button.disabled = false;
+            button.textContent = 'Повторить оплату';
+        }
+    }
+});
+
+function showPaymentErrors(container, messages) {
+    const list = container.querySelector('ul');
+    list.replaceChildren();
+
+    for (const message of messages) {
+        const item = document.createElement('li');
+        item.textContent = message;
+        list.append(item);
+    }
+
+    container.hidden = false;
+    container.focus();
+}

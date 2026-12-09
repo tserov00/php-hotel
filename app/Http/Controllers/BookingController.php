@@ -21,6 +21,7 @@ class BookingController extends Controller
     public function indexForUser(Request $request)
     {
         $bookings = Booking::with(['room.roomType', 'payment'])
+            ->withCount('bookedServices')
             ->where('user_id', $request->user()->id)
             ->orderByDesc('check_in')
             ->get();
@@ -47,7 +48,7 @@ class BookingController extends Controller
 
     public function show(string $id)
     {
-        $booking = Booking::with(['user', 'room.roomType', 'payment'])->findOrFail($id);
+        $booking = Booking::with(['user', 'room.roomType', 'payment', 'bookedServices.service', 'bookedServices.payment'])->findOrFail($id);
 
         return view('bookings.show', ['booking' => $booking]);
     }

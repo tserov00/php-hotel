@@ -34,4 +34,9 @@
             </div>
         @endif
     </section>
+
+    <section class="hotel-panel service-orders">
+        <h2 class="hotel-section-title">Услуги к бронированию</h2>
+        @include('services._orders', ['bookedServices' => $booking->bookedServices])
+    </section>
 </x-admin-layout>

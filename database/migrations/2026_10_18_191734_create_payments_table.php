@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->decimal('amount', 10, 2);
             $table->enum('method', ['card', 'cash']);
+            $table->enum('status', ['confirm', 'refunded'])->default('confirm');
             $table->timestamps();
         });
     }
