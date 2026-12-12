@@ -7,6 +7,25 @@ document.addEventListener('input', (event) => {
         return;
     }
 
+    if (input.matches('[data-card-expiry]')) {
+        const digitsBeforeCursor = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/[^0-9]/g, '').length;
+        const digits = input.value.replace(/[^0-9]/g, '').slice(0, 4);
+        input.value = digits.length > 2 ? digits.slice(0, 2) + '/' + digits.slice(2) : digits;
+
+        const cursor = Math.min(digitsBeforeCursor + (digitsBeforeCursor > 2 ? 1 : 0), input.value.length);
+        input.setSelectionRange(cursor, cursor);
+        input.setCustomValidity('');
+
+        if (/^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(input.value)) {
+            const expiry = '20' + digits.slice(2) + '-' + digits.slice(0, 2);
+            if (expiry < input.dataset.minExpiry) {
+                input.setCustomValidity('Срок действия карты истёк.');
+            }
+        }
+
+        return;
+    }
+
     if (!input.matches('[data-card-number]')) return;
 
     const digitsBeforeCursor = input.value

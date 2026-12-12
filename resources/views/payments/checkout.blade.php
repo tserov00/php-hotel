@@ -135,14 +135,21 @@
                                     <label for="checkout-card-expiry" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Срок действия</label>
                                     <input
                                         id="checkout-card-expiry"
-                                        type="month"
+                                        type="text"
                                         class="
                                             mt-2 block w-full rounded-xl border-gray-300 bg-white px-3 py-2.5 text-gray-900 shadow-sm
                                             focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/25 dark:border-gray-600 dark:bg-gray-700
                                             dark:text-white
                                         "
                                         autocomplete="off"
-                                        min="{{ now()->format('Y-m') }}"
+                                        inputmode="numeric"
+                                        minlength="5"
+                                        maxlength="5"
+                                        pattern="(0[1-9]|1[0-2])/[0-9]{2}"
+                                        placeholder="ММ/ГГ"
+                                        title="Введите срок действия в формате ММ/ГГ, например 09/29"
+                                        data-card-expiry
+                                        data-min-expiry="{{ now()->format('Y-m') }}"
                                         required
                                     >
                                 </div>
