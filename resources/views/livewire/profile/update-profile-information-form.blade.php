@@ -64,16 +64,16 @@ new class extends Component
 
 <section>
     <header>
-        <h2 class="form-section-title">
+        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
             {{ __('Profile Information') }}
         </h2>
 
-        <p class="form-section-description">
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
             {{ __("Update your account's profile information and email address.") }}
         </p>
     </header>
 
-    <form wire:submit="updateProfileInformation" class="profile-form">
+    <form wire:submit="updateProfileInformation" class="mt-6 space-y-6">
         <div>
             <x-input-label for="name" :value="__('Name')" />
             <x-text-input wire:model="name" id="name" name="name" type="text" required autofocus autocomplete="name" />
@@ -87,16 +87,20 @@ new class extends Component
 
             @if (auth()->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! auth()->user()->hasVerifiedEmail())
                 <div>
-                    <p class="verification-note">
+                    <p class="mt-2 text-sm text-gray-800 dark:text-gray-200">
                         {{ __('Your email address is unverified.') }}
 
-                        <button wire:click.prevent="sendVerification" class="text-link">
+                        <button wire:click.prevent="sendVerification" class="
+                            rounded-md text-sm text-gray-600 underline hover:text-gray-900 dark:text-gray-400
+                            dark:hover:text-gray-100 focus-visible:outline focus-visible:outline-2
+                            focus-visible:outline-offset-2 focus-visible:outline-indigo-600
+                        ">
                             {{ __('Click here to re-send the verification email.') }}
                         </button>
                     </p>
 
                     @if (session('status') === 'verification-link-sent')
-                        <p class="verification-status">
+                        <p class="mt-2 text-sm font-medium text-green-600 dark:text-green-400">
                             {{ __('A new verification link has been sent to your email address.') }}
                         </p>
                     @endif
@@ -104,7 +108,7 @@ new class extends Component
             @endif
         </div>
 
-        <div class="form-actions">
+        <div class="flex flex-wrap items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 
             <x-action-message on="profile-updated">

@@ -70,7 +70,7 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
-    <form class="auth-form" wire:submit="resetPassword">
+    <form class="grid gap-4 [&>div:last-child]:mt-0" wire:submit="resetPassword">
         <!-- Email Address -->
         <div>
             <x-input-label for="email" :value="__('Email')" />
@@ -96,7 +96,7 @@ new #[Layout('layouts.guest')] class extends Component
             <x-input-error :messages="$errors->get('password_confirmation')" />
         </div>
 
-        <div class="auth-actions">
+        <div class="mt-4 flex items-center justify-end gap-4">
             <x-primary-button>
                 {{ __('Reset Password') }}
             </x-primary-button>

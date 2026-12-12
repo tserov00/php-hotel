@@ -5,6 +5,6 @@
      x-show="shown"
      x-transition:leave.opacity.duration.1500ms
      x-cloak
-    {{ $attributes->merge(['class' => 'action-message']) }}>
+    {{ $attributes->merge(['class' => 'text-sm text-gray-600 dark:text-gray-400']) }}>
     {{ $slot->isEmpty() ? __('Saved.') : $slot }}
 </div>

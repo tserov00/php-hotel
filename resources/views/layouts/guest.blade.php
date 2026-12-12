@@ -14,15 +14,15 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="site-body">
-        <div class="auth-shell">
+    <body class="font-sans text-gray-900 antialiased dark:text-gray-100">
+        <div class="flex min-h-screen flex-col items-center bg-gray-100 dark:bg-gray-900 pt-6 sm:justify-center sm:pt-0">
             <div>
                 <a href="/" wire:navigate>
-                    <x-application-logo class="auth-logo" />
+                    <x-application-logo class="h-20 w-20 fill-current text-gray-500" />
                 </a>
             </div>
 
-            <div class="auth-card">
+            <div class="mt-6 w-full overflow-hidden bg-white dark:bg-gray-800 px-6 py-4 shadow-md sm:max-w-md sm:rounded-lg">
                 {{ $slot }}
             </div>
         </div>

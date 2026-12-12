@@ -2,35 +2,38 @@
     @if ($bookings->isEmpty())
         <x-admin-empty title="Бронирований пока нет" description="Здесь появятся бронирования, оформленные гостями." />
     @else
-        <div class="hotel-panel admin-table-scroll">
-            <table class="admin-table">
+        <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-x-auto">
+            <x-admin-table>
                 <caption>Всего бронирований: {{ $bookings->count() }}</caption>
                 <thead><tr><th scope="col">Бронь</th><th scope="col">Гость</th><th scope="col">Комната</th><th scope="col">Даты</th><th scope="col">Гостей</th><th scope="col">Стоимость</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
                 <tbody>
                     @foreach ($bookings as $booking)
                         <tr>
-                            <td><a class="admin-link" href="{{ route('bookings.show', $booking->id) }}">#{{ $booking->id }}</a></td>
-                            <td><span class="admin-table__primary">{{ $booking->user?->name ?? '—' }}</span><span class="admin-table__secondary">{{ $booking->user?->email ?? '—' }}</span></td>
-                            <td><span class="admin-table__primary">№ {{ $booking->room?->number ?? '—' }}</span><span class="admin-table__secondary">{{ $booking->room?->roomType?->name ?? '—' }}</span></td>
-                            <td class="admin-nowrap">{{ \Carbon\Carbon::parse($booking->check_in)->format('d.m.Y') }}<span class="admin-table__secondary">до {{ \Carbon\Carbon::parse($booking->check_out)->format('d.m.Y') }}</span></td>
+                            <td><a class="
+                                font-semibold text-indigo-600 no-underline hover:underline focus-visible:outline
+                                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600
+                            " href="{{ route('bookings.show', $booking->id) }}">#{{ $booking->id }}</a></td>
+                            <td><span class="font-semibold">{{ $booking->user?->name ?? '—' }}</span><span class="mt-1 block text-[0.8125rem] [overflow-wrap:anywhere] text-gray-600 dark:text-gray-300">{{ $booking->user?->email ?? '—' }}</span></td>
+                            <td><span class="font-semibold">№ {{ $booking->room?->number ?? '—' }}</span><span class="mt-1 block text-[0.8125rem] [overflow-wrap:anywhere] text-gray-600 dark:text-gray-300">{{ $booking->room?->roomType?->name ?? '—' }}</span></td>
+                            <td class="whitespace-nowrap">{{ \Carbon\Carbon::parse($booking->check_in)->format('d.m.Y') }}<span class="mt-1 block text-[0.8125rem] [overflow-wrap:anywhere] text-gray-600 dark:text-gray-300">до {{ \Carbon\Carbon::parse($booking->check_out)->format('d.m.Y') }}</span></td>
                             <td>{{ $booking->guests_count }}</td>
-                            <td class="admin-nowrap admin-table__primary">{{ number_format((float) ($booking->payment?->amount ?? 0), 2, ',', ' ') }}</td>
-                            <td><span class="hotel-badge admin-badge {{ $booking->status === \App\Enums\BookingStatus::confirmed ? '' : 'hotel-badge--muted' }}">{{ $booking->status === \App\Enums\BookingStatus::confirmed ? 'Подтверждено' : 'Отменено' }}</span></td>
-                            <td><div class="admin-actions">
-                                <a class="hotel-button hotel-button--secondary admin-button--small" href="{{ route('bookings.show', $booking->id) }}">Открыть</a>
+                            <td class="whitespace-nowrap font-semibold">{{ number_format((float) ($booking->payment?->amount ?? 0), 2, ',', ' ') }}</td>
+                            <td><span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold inline-flex whitespace-nowrap {{ $booking->status === \App\Enums\BookingStatus::confirmed ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300' }}">{{ $booking->status === \App\Enums\BookingStatus::confirmed ? 'Подтверждено' : 'Отменено' }}</span></td>
+                            <td><div class="flex flex-wrap items-center gap-2.5 [&_form]:m-0">
+                                <x-button size="sm" variant="secondary" href="{{ route('bookings.show', $booking->id) }}">Открыть</x-button>
                                 @if ($booking->status === \App\Enums\BookingStatus::confirmed)
                                     <form method="POST" action="{{ route('bookings.cancel') }}" onsubmit="return confirm('Отменить бронирование?')">
                                         @csrf
                                         @method('PUT')
                                         <input type="hidden" name="bookingId" value="{{ $booking->id }}">
-                                        <button class="hotel-button hotel-button--danger admin-button--small" type="submit">Отменить</button>
+                                        <x-button size="sm" variant="danger" type="submit">Отменить</x-button>
                                     </form>
                                 @endif
                             </div></td>
                         </tr>
                     @endforeach
                 </tbody>
-            </table>
+            </x-admin-table>
         </div>
     @endif
 </x-admin-layout>

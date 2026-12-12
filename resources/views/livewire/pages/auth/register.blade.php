@@ -45,7 +45,7 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
-    <form class="auth-form" wire:submit="register">
+    <form class="grid gap-4 [&>div:last-child]:mt-0" wire:submit="register">
         <!-- Name -->
         <div>
             <x-input-label for="name" :value="__('Name')" />
@@ -83,8 +83,12 @@ new #[Layout('layouts.guest')] class extends Component
             <x-input-error :messages="$errors->get('password_confirmation')" />
         </div>
 
-        <div class="auth-actions">
-            <a class="text-link" href="{{ route('login') }}" wire:navigate>
+        <div class="mt-4 flex items-center justify-end gap-4">
+            <a class="
+                rounded-md text-sm text-gray-600 underline hover:text-gray-900 dark:text-gray-400
+                dark:hover:text-gray-100 focus-visible:outline focus-visible:outline-2
+                focus-visible:outline-offset-2 focus-visible:outline-indigo-600
+            " href="{{ route('login') }}" wire:navigate>
                 {{ __('Already registered?') }}
             </a>
 

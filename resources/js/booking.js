@@ -16,7 +16,7 @@ function initializeBookingDialog() {
         dialog.querySelector('[data-booking-room-name]').textContent = button.dataset.roomName;
         dialog.querySelector('[data-booking-total]').textContent = button.dataset.totalPrice;
         dialog.showModal();
-        document.body.classList.add('is-modal-open');
+        document.body.classList.add('overflow-y-hidden');
     }
 
     openButtons.forEach((button) => {
@@ -32,7 +32,7 @@ function initializeBookingDialog() {
     });
 
     dialog.addEventListener('close', () => {
-        document.body.classList.remove('is-modal-open');
+        document.body.classList.remove('overflow-y-hidden');
     });
 
     const selectedButton = Array.from(openButtons).find(

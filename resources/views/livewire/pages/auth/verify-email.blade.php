@@ -36,22 +36,26 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
-    <div class="auth-description">
+    <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
         {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
     </div>
 
     @if (session('status') == 'verification-link-sent')
-        <div class="auth-status">
+        <div class="mb-4 text-sm font-medium text-green-600 dark:text-green-400">
             {{ __('A new verification link has been sent to the email address you provided during registration.') }}
         </div>
     @endif
 
-    <div class="auth-actions auth-actions--between">
+    <div class="mt-4 flex items-center justify-end gap-4 !justify-between">
         <x-primary-button wire:click="sendVerification">
             {{ __('Resend Verification Email') }}
         </x-primary-button>
 
-        <button wire:click="logout" type="submit" class="text-link">
+        <button wire:click="logout" type="submit" class="
+            rounded-md text-sm text-gray-600 underline hover:text-gray-900 dark:text-gray-400
+            dark:hover:text-gray-100 focus-visible:outline focus-visible:outline-2
+            focus-visible:outline-offset-2 focus-visible:outline-indigo-600
+        ">
             {{ __('Log Out') }}
         </button>
     </div>

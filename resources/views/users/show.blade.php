@@ -1,15 +1,19 @@
 <x-admin-layout :title="$user->name" section="users" :description="'Пользователь №'.$user->id">
     <x-slot name="actions">
-        <a class="hotel-button hotel-button--secondary" href="{{ route('users.index') }}">Все пользователи</a>
-        <a class="hotel-button" href="{{ route('users.edit', $user->id) }}">Изменить имя</a>
+        <x-button variant="secondary" href="{{ route('users.index') }}">Все пользователи</x-button>
+        <x-button href="{{ route('users.edit', $user->id) }}">Изменить имя</x-button>
     </x-slot>
 
-    <section class="hotel-panel admin-panel">
-        <div class="admin-panel__heading">
-            <h2 class="hotel-section-title">Данные пользователя</h2>
-            <span class="hotel-badge admin-badge {{ $user->hasRole('admin') ? 'admin-badge--accent' : 'hotel-badge--muted' }}">{{ $user->getRoleNames()->implode(', ') ?: 'Без роли' }}</span>
+    <section class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm min-w-0 p-6 sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-50">Данные пользователя</h2>
+            <span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold inline-flex whitespace-nowrap {{ $user->hasRole('admin') ? 'bg-gray-100 text-indigo-600 dark:bg-gray-900' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300' }}">{{ $user->getRoleNames()->implode(', ') ?: 'Без роли' }}</span>
         </div>
-        <dl class="admin-details">
+        <dl class="
+            grid grid-cols-1 gap-6 sm:grid-cols-2 [&_dt]:mb-1.5 [&_dt]:text-[0.8125rem] [&_dt]:text-gray-600
+            dark:[&_dt]:text-gray-300 [&_dd]:text-base [&_dd]:font-medium [&_dd]:[overflow-wrap:anywhere]
+            [&_dd]:text-gray-900 dark:[&_dd]:text-gray-50
+        ">
             <div><dt>Имя</dt><dd>{{ $user->name }}</dd></div>
             <div><dt>Email</dt><dd>{{ $user->email }}</dd></div>
             <div><dt>Телефон</dt><dd>{{ $user->phone ?? 'Не указан' }}</dd></div>

@@ -2,23 +2,26 @@
     @if ($payments->isEmpty())
         <x-admin-empty title="Платежей пока нет" description="Платежи появятся после успешной оплаты бронирований и услуг." />
     @else
-        <div class="hotel-panel admin-table-scroll">
-            <table class="admin-table">
+        <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-x-auto">
+            <x-admin-table>
                 <caption>Всего платежей: {{ $payments->count() }}</caption>
                 <thead><tr><th scope="col">Платёж</th><th scope="col">Дата и время</th><th scope="col">Сумма</th><th scope="col">Способ оплаты</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
                 <tbody>
                     @foreach ($payments as $payment)
                         <tr>
-                            <td><a class="admin-link" href="{{ route('payments.show', $payment->id) }}">#{{ $payment->id }}</a></td>
-                            <td class="admin-nowrap">{{ $payment->created_at?->format('d.m.Y H:i') ?? '—' }}</td>
-                            <td class="admin-table__primary admin-nowrap">{{ number_format((float) $payment->amount, 2, ',', ' ') }}</td>
-                            <td><span class="hotel-badge hotel-badge--muted admin-badge">{{ $payment->method === \App\Enums\PaymentMethod::card ? 'Карта' : 'Наличные' }}</span></td>
-                            <td><span class="hotel-badge admin-badge {{ $payment->status === \App\Enums\PaymentStatus::refunded ? 'hotel-badge--muted' : '' }}">{{ $payment->status === \App\Enums\PaymentStatus::refunded ? 'Возвращён' : 'Подтверждён' }}</span></td>
-                            <td><a class="hotel-button hotel-button--secondary admin-button--small" href="{{ route('payments.show', $payment->id) }}">Открыть</a></td>
+                            <td><a class="
+                                font-semibold text-indigo-600 no-underline hover:underline focus-visible:outline
+                                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600
+                            " href="{{ route('payments.show', $payment->id) }}">#{{ $payment->id }}</a></td>
+                            <td class="whitespace-nowrap">{{ $payment->created_at?->format('d.m.Y H:i') ?? '—' }}</td>
+                            <td class="font-semibold whitespace-nowrap">{{ number_format((float) $payment->amount, 2, ',', ' ') }}</td>
+                            <td><span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 inline-flex whitespace-nowrap">{{ $payment->method === \App\Enums\PaymentMethod::card ? 'Карта' : 'Наличные' }}</span></td>
+                            <td><span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold inline-flex whitespace-nowrap {{ $payment->status === \App\Enums\PaymentStatus::refunded ? 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300' : 'bg-green-50 text-green-700' }}">{{ $payment->status === \App\Enums\PaymentStatus::refunded ? 'Возвращён' : 'Подтверждён' }}</span></td>
+                            <td><x-button size="sm" variant="secondary" href="{{ route('payments.show', $payment->id) }}">Открыть</x-button></td>
                         </tr>
                     @endforeach
                 </tbody>
-            </table>
+            </x-admin-table>
         </div>
     @endif
 </x-admin-layout>

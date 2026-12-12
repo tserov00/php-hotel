@@ -34,11 +34,11 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
-    <div class="auth-description">
+    <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
         {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
     </div>
 
-    <form class="auth-form" wire:submit="confirmPassword">
+    <form class="grid gap-4 [&>div:last-child]:mt-0" wire:submit="confirmPassword">
         <!-- Password -->
         <div>
             <x-input-label for="password" :value="__('Password')" />
@@ -53,7 +53,7 @@ new #[Layout('layouts.guest')] class extends Component
             <x-input-error :messages="$errors->get('password')" />
         </div>
 
-        <div class="auth-actions">
+        <div class="mt-4 flex items-center justify-end gap-4">
             <x-primary-button>
                 {{ __('Confirm') }}
             </x-primary-button>

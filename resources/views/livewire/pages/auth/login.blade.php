@@ -26,9 +26,9 @@ new #[Layout('layouts.guest')] class extends Component
 
 <div>
     <!-- Session Status -->
-    <x-auth-session-status class="auth-status" :status="session('status')" />
+    <x-auth-session-status class="mb-4 text-sm font-medium text-green-600 dark:text-green-400" :status="session('status')" />
 
-    <form class="auth-form auth-form--login" wire:submit="login">
+    <form class="grid gap-4 [&>div:last-child]:mt-0" wire:submit="login">
         <!-- Email Address -->
         <div>
             <x-input-label for="email" :value="__('Email')" />
@@ -49,16 +49,24 @@ new #[Layout('layouts.guest')] class extends Component
         </div>
 
         <!-- Remember Me -->
-        <div class="auth-remember">
-            <label for="remember" class="auth-remember__label">
-                <input wire:model="form.remember" id="remember" type="checkbox" class="form-checkbox" name="remember">
-                <span class="auth-remember__text">{{ __('Remember me') }}</span>
+        <div>
+            <label for="remember" class="inline-flex items-center">
+                <input wire:model="form.remember" id="remember" type="checkbox" class="
+                    rounded border-gray-300 bg-white text-indigo-600 shadow-sm checked:bg-indigo-600
+                    indeterminate:bg-indigo-600 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900
+                    dark:checked:bg-indigo-600
+                " name="remember">
+                <span class="ms-2 text-sm text-gray-600 dark:text-gray-400">{{ __('Remember me') }}</span>
             </label>
         </div>
 
-        <div class="auth-actions">
+        <div class="mt-4 flex items-center justify-end gap-4">
             @if (Route::has('password.request'))
-                <a class="text-link" href="{{ route('password.request') }}" wire:navigate>
+                <a class="
+                    rounded-md text-sm text-gray-600 underline hover:text-gray-900 dark:text-gray-400
+                    dark:hover:text-gray-100 focus-visible:outline focus-visible:outline-2
+                    focus-visible:outline-offset-2 focus-visible:outline-indigo-600
+                " href="{{ route('password.request') }}" wire:navigate>
                     {{ __('Forgot your password?') }}
                 </a>
             @endif
@@ -70,9 +78,13 @@ new #[Layout('layouts.guest')] class extends Component
     </form>
 
     @if (Route::has('register'))
-        <p class="auth-switch">
+        <p class="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
             Нет аккаунта?
-            <a class="text-link" href="{{ route('register') }}" wire:navigate>Зарегистрироваться</a>
+            <a class="
+                rounded-md text-sm text-gray-600 underline hover:text-gray-900 dark:text-gray-400
+                dark:hover:text-gray-100 focus-visible:outline focus-visible:outline-2
+                focus-visible:outline-offset-2 focus-visible:outline-indigo-600
+            " href="{{ route('register') }}" wire:navigate>Зарегистрироваться</a>
         </p>
     @endif
 </div>
