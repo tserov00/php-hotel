@@ -6,11 +6,9 @@ use App\Enums\BookedServiceStatus;
 use App\Models\BookedService;
 use App\Models\Booking;
 use App\Models\Service;
-use App\Services\PaymentService;
 use App\Services\ServiceOrderService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class ServiceController extends Controller
 {
@@ -67,7 +65,7 @@ class ServiceController extends Controller
         ]);
     }
 
-    public function cancelBookedService(Request $request, BookedService $bookedService, ServiceOrderService $serviceOrderService, PaymentService $paymentService)
+    public function cancelBookedService(Request $request, BookedService $bookedService, ServiceOrderService $serviceOrderService)
     {
         $booking = $bookedService->booking;
         $user = $request->user();
@@ -76,13 +74,7 @@ class ServiceController extends Controller
             abort(403);
         }
 
-        DB::transaction(function () use ($booking, $bookedService, $serviceOrderService, $paymentService) {
-            Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
-            $bookedService = BookedService::where('id', $bookedService->id)->lockForUpdate()->firstOrFail();
-
-            $serviceOrderService->cancelBookedService($bookedService);
-            $paymentService->refundPayment($bookedService->payment);
-        });
+        $serviceOrderService->cancelBookedService($bookedService);
 
         if ($user->hasRole('admin')) {
             return redirect()->route('bookings.show', $booking->id)

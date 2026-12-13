@@ -131,6 +131,7 @@
                                             data-room-type-id="{{ $roomType->id }}"
                                             data-room-name="{{ $roomType->name }}"
                                             data-total-price="{{ number_format((float) $totalPrices[$roomType->id], 2, ',', ' ') }}"
+                                            data-total-cents="{{ \Brick\Math\BigDecimal::of($totalPrices[$roomType->id])->multipliedBy(100)->toInt() }}"
                                         >
                                             Забронировать
                                         </x-button>
@@ -152,7 +153,7 @@
 
     @auth
         @if ($roomTypes->isNotEmpty())
-            <x-booking-confirmation :check-in="$checkIn" :check-out="$checkOut" :guests="$guests" :nights="$nights" />
+            <x-booking-confirmation :check-in="$checkIn" :check-out="$checkOut" :guests="$guests" :nights="$nights" :services="$services" :service-quantities="$serviceQuantities" :selected-services="$selectedServices" />
         @endif
     @endauth
 </x-app-layout>

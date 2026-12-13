@@ -105,11 +105,11 @@
                                     <x-button variant="secondary" href="{{ route('services.index', $booking->id) }}">
                                         Услуги @if ($booking->booked_services_count > 0) ({{ $booking->booked_services_count }}) @endif
                                     </x-button>
-                                    @if ($booking->status === \App\Enums\BookingStatus::confirmed)
+                                    @if ($booking->status === \App\Enums\BookingStatus::confirmed && !$booking->hasCheckInStarted())
                                         <form
                                             method="POST"
                                             action="{{ route('bookings.cancel') }}"
-                                            onsubmit="return confirm('Вы уверены, что хотите отменить бронирование?')"
+                                            onsubmit="return confirm('Отменить бронирование и все активные услуги с возвратом платежей?')"
                                         >
                                             @csrf
                                             @method('PUT')
@@ -118,6 +118,8 @@
                                                 Отменить бронирование
                                             </x-button>
                                         </form>
+                                    @elseif ($booking->status === \App\Enums\BookingStatus::confirmed)
+                                        <p class="text-sm text-gray-500 dark:text-gray-400">Отмена недоступна с даты заезда.</p>
                                     @endif
                                 </div>
                             </div>

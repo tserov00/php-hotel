@@ -36,15 +36,17 @@
             </dd></div>
             <div class="col-span-full"><dt>Комментарий</dt><dd class="whitespace-pre-line leading-relaxed">{{ $booking->comment ?: 'Комментарий не указан' }}</dd></div>
         </dl>
-        @if ($booking->status === \App\Enums\BookingStatus::confirmed)
+        @if ($booking->status === \App\Enums\BookingStatus::confirmed && !$booking->hasCheckInStarted())
             <div class="flex flex-wrap items-center gap-2.5 [&_form]:m-0 mt-7 border-t border-gray-200 dark:border-gray-700 pt-6">
-                <form method="POST" action="{{ route('bookings.cancel') }}" onsubmit="return confirm('Отменить бронирование?')">
+                <form method="POST" action="{{ route('bookings.cancel') }}" onsubmit="return confirm('Отменить бронирование и все активные услуги с возвратом платежей?')">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="bookingId" value="{{ $booking->id }}">
                     <x-button variant="danger" type="submit">Отменить бронирование</x-button>
                 </form>
             </div>
+        @elseif ($booking->status === \App\Enums\BookingStatus::confirmed)
+            <p class="mt-6 text-sm text-gray-500 dark:text-gray-400">Отмена недоступна с даты заезда.</p>
         @endif
     </section>
 

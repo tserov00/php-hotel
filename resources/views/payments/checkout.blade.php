@@ -69,6 +69,21 @@
                             @endif
                         </dl>
 
+                        @isset($bookingOrder)
+                            <dl class="mt-5 space-y-3 border-b border-gray-200 pb-5 text-sm dark:border-gray-700">
+                                <div class="flex justify-between gap-4">
+                                    <dt>Проживание</dt>
+                                    <dd class="whitespace-nowrap font-semibold">{{ number_format((float) (string) $bookingOrder['booking_amount'], 2, ',', ' ') }}</dd>
+                                </div>
+                                @foreach ($bookingOrder['services'] as $item)
+                                    <div class="flex justify-between gap-4">
+                                        <dt>{{ $item['service']->name }} · {{ $item['quantity'] }} ед.</dt>
+                                        <dd class="whitespace-nowrap font-semibold">{{ number_format((float) (string) $item['amount'], 2, ',', ' ') }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        @endisset
+
                         @if ($comment)
                             <p class="mt-4 text-sm leading-relaxed [overflow-wrap:anywhere] text-gray-600 dark:text-gray-300">{{ $comment }}</p>
                         @endif
@@ -105,6 +120,13 @@
                         @foreach ($paymentFields as $name => $value)
                             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
                         @endforeach
+
+                        @isset($bookingOrder)
+                            @foreach ($bookingOrder['services'] as $item)
+                                <input type="hidden" name="services[{{ $loop->index }}][id]" value="{{ $item['service']->id }}">
+                                <input type="hidden" name="services[{{ $loop->index }}][quantity]" value="{{ $item['quantity'] }}">
+                            @endforeach
+                        @endisset
 
                         {{-- У демонстрационных полей нет name, поэтому их значения не отправляются с формой. --}}
                         <div class="mb-6 grid gap-4">

@@ -3,15 +3,28 @@
 namespace App\Services;
 
 use App\Enums\BookingStatus;
+use App\Enums\BookedServiceStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Booking;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
+use App\Models\Payment;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 
 class BookingService
 {
+    private ServiceOrderService $serviceOrderService;
+    private PaymentService $paymentService;
+
+    public function __construct(ServiceOrderService $serviceOrderService, PaymentService $paymentService)
+    {
+        $this->serviceOrderService = $serviceOrderService;
+        $this->paymentService = $paymentService;
+    }
+
     public function createBooking(User $user, RoomType $roomType,
                                   string $check_in, string $check_out,
                                   int $paymentId, int $guestsCount, string $comment){
@@ -55,11 +68,29 @@ class BookingService
         return $booking;
     }
 
-    public function cancelBooking(Booking $booking) {
-        if ($booking->status == BookingStatus::canceled) {
-            throw ValidationException::withMessages(['booking' => 'Это бронирование уже отменено']);
-        }
-        $booking->status = BookingStatus::canceled;
-        $booking->save();
+    public function cancelBooking(Booking $booking): void
+    {
+        DB::transaction(function () use ($booking) {
+            $booking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            if ($booking->status == BookingStatus::canceled) {
+                throw ValidationException::withMessages(['booking' => 'Это бронирование уже отменено']);
+            }
+            if ($booking->hasCheckInStarted()) {
+                throw ValidationException::withMessages(['booking' => 'Отменить бронирование можно только до даты заезда.']);
+            }
+
+            $services = $booking->bookedServices()->where('status', BookedServiceStatus::confirmed->value)
+                ->reorder('id')->lockForUpdate()->get();
+            foreach ($services as $service) {
+                $this->serviceOrderService->cancelBookedService($service);
+            }
+
+            $payment = Payment::whereKey($booking->payment_id)->lockForUpdate()->firstOrFail();
+            if ($payment->status != PaymentStatus::refunded) {
+                $this->paymentService->refundPayment($payment);
+            }
+            $booking->status = BookingStatus::canceled;
+            $booking->save();
+        });
     }
 }

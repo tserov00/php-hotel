@@ -21,13 +21,15 @@
                             <td><span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold inline-flex whitespace-nowrap {{ $booking->status === \App\Enums\BookingStatus::confirmed ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300' }}">{{ $booking->status === \App\Enums\BookingStatus::confirmed ? 'Подтверждено' : 'Отменено' }}</span></td>
                             <td><div class="flex flex-wrap items-center gap-2.5 [&_form]:m-0">
                                 <x-button size="sm" variant="secondary" href="{{ route('bookings.show', $booking->id) }}">Открыть</x-button>
-                                @if ($booking->status === \App\Enums\BookingStatus::confirmed)
-                                    <form method="POST" action="{{ route('bookings.cancel') }}" onsubmit="return confirm('Отменить бронирование?')">
+                                @if ($booking->status === \App\Enums\BookingStatus::confirmed && !$booking->hasCheckInStarted())
+                                    <form method="POST" action="{{ route('bookings.cancel') }}" onsubmit="return confirm('Отменить бронирование и все активные услуги с возвратом платежей?')">
                                         @csrf
                                         @method('PUT')
                                         <input type="hidden" name="bookingId" value="{{ $booking->id }}">
                                         <x-button size="sm" variant="danger" type="submit">Отменить</x-button>
                                     </form>
+                                @elseif ($booking->status === \App\Enums\BookingStatus::confirmed)
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">Отмена недоступна с даты заезда</span>
                                 @endif
                             </div></td>
                         </tr>

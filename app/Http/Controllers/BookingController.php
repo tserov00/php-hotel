@@ -70,11 +70,11 @@ class BookingController extends Controller
 
         if ($user->hasRole('admin')) {
             return redirect()->route('bookings.index')
-                ->with('status', 'Бронирование отменено.');
+                ->with('status', 'Бронирование и активные услуги отменены. Платежи возвращены.');
         }
 
         return redirect()
             ->route('bookings.mine')
-            ->with('status', 'Бронирование отменено.');
+            ->with('status', 'Бронирование и активные услуги отменены. Платежи возвращены.');
     }
 }

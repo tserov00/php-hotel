@@ -23,14 +23,19 @@ class PaymentService
         return $pricePerNight->multipliedBy($nights);
     }
 
-    public function createPayment(BigDecimal $amount, PaymentMethod $method) {
+    public function attemptPayment(): void
+    {
         $random = random_int(1,10);
         if ($random < 3) {
             throw ValidationException::withMessages([
                 'payment' => 'Произошла ошибка при попытке оплаты. Попробуйте оплатить ещё раз.',
             ]);
         }
+    }
 
+    public function createPayment(BigDecimal $amount, PaymentMethod $method): Payment
+    {
+        $this->validateAmount($amount);
         $payment = Payment::create([
             'amount' => (string) $amount,
             'method' => $method,
@@ -42,6 +47,29 @@ class PaymentService
     public function calculateServiceAmount(Service $service, int $quantity): BigDecimal
     {
         return BigDecimal::of((string) $service->price_per_unit)->multipliedBy($quantity);
+    }
+
+    public function calculateBookingOrder(RoomType $roomType, string $checkIn, string $checkOut, array $services): array
+    {
+        $bookingAmount = $this->calculateBookingAmount($roomType, $checkIn, $checkOut);
+        $this->validateAmount($bookingAmount);
+        $total = $bookingAmount;
+
+        foreach ($services as $index => $item) {
+            $amount = $this->calculateServiceAmount($item['service'], $item['quantity']);
+            $this->validateAmount($amount);
+            $services[$index]['amount'] = $amount;
+            $total = $total->plus($amount);
+        }
+
+        return ['booking_amount' => $bookingAmount, 'services' => $services, 'total' => $total];
+    }
+
+    private function validateAmount(BigDecimal $amount): void
+    {
+        if ($amount->isLessThanOrEqualTo(0) || $amount->isGreaterThan('99999999.99')) {
+            throw ValidationException::withMessages(['payment' => 'Сумма платежа должна быть больше нуля и не превышать 99 999 999,99.']);
+        }
     }
 
     public function refundPayment(Payment $payment): void

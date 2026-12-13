@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\SearchService;
+use App\Services\ServiceOrderService;
+use App\Models\Booking;
+use App\Models\Service;
 use Brick\Math\BigDecimal;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -19,13 +22,14 @@ class SearchController extends Controller
         ]);
     }
 
-    public function results(Request $request, SearchService $searchService): View
+    public function results(Request $request, SearchService $searchService, ServiceOrderService $serviceOrderService): View
     {
         $validated = $request->validate([
             'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
             'guests' => ['required', 'integer', 'min:1'],
             'booking' => ['nullable', 'integer', 'min:1'],
+            'services' => ['sometimes', 'array', 'max:6'],
         ]);
 
         $checkIn = Carbon::createFromFormat('Y-m-d', $validated['check_in']);
@@ -42,7 +46,28 @@ class SearchController extends Controller
             return [$roomType->id => (string) $total];
         });
 
+        $services = collect();
+        $serviceQuantities = [];
+        $selectedServices = [];
+        if ($request->user() && $roomTypes->isNotEmpty()) {
+            $services = Service::orderBy('id')->get();
+            $bookingContext = new Booking([
+                'check_in' => $validated['check_in'],
+                'check_out' => $validated['check_out'],
+                'guests_count' => $guests,
+            ]);
+            foreach ($services as $service) {
+                $serviceQuantities[$service->id] = $serviceOrderService->calculateQuantity($bookingContext, $service, ['quantity' => 1]);
+            }
+            foreach ($serviceOrderService->prepareSelectedServices($bookingContext, $validated['services'] ?? []) as $item) {
+                $selectedServices[$item['service']->id] = $item['quantity'];
+            }
+        }
+
         return view('search.results', [
+            'services' => $services,
+            'serviceQuantities' => $serviceQuantities,
+            'selectedServices' => $selectedServices,
             'roomTypes' => $roomTypes,
             'checkIn' => $checkIn,
             'checkOut' => $checkOut,

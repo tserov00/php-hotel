@@ -4,19 +4,57 @@ namespace App\Services;
 
 use App\Enums\BookingStatus;
 use App\Enums\BookedServiceStatus;
+use App\Enums\PaymentStatus;
 use App\Models\BookedService;
 use App\Models\Booking;
 use App\Models\Service;
+use App\Models\Payment;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use App\Services\QuantityCalculators\QuantityCalculatorResolver;
 use Illuminate\Validation\ValidationException;
 
 class ServiceOrderService
 {
     private QuantityCalculatorResolver $resolver;
+    private PaymentService $paymentService;
 
-    public function __construct(QuantityCalculatorResolver $resolver)
+    public function __construct(QuantityCalculatorResolver $resolver, PaymentService $paymentService)
     {
         $this->resolver = $resolver;
+        $this->paymentService = $paymentService;
+    }
+
+    public function prepareSelectedServices(Booking $bookingContext, array $selections): array
+    {
+        Validator::validate(['services' => $selections], [
+            'services' => ['array', 'max:6'],
+            'services.*' => ['required', 'array:id,quantity'],
+            'services.*.id' => ['required', 'integer', 'distinct', 'exists:services,id'],
+            'services.*.quantity' => ['sometimes', 'required', 'integer', 'min:1', 'max:4294967295'],
+        ]);
+
+        $services = Service::whereIn('id', array_column($selections, 'id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $prepared = [];
+        $hasMealPlan = false;
+
+        foreach ($selections as $selection) {
+            $service = $services->get($selection['id']);
+            if ($service === null) {
+                throw ValidationException::withMessages(['services' => 'Выбранная услуга больше недоступна.']);
+            }
+            if ($service->isMealPlan() && $hasMealPlan) {
+                throw ValidationException::withMessages(['services' => 'Выберите только один пакет питания.']);
+            }
+            if ($service->isMealPlan()) {
+                $hasMealPlan = true;
+            }
+
+            $quantity = $this->calculateQuantity($bookingContext, $service, $selection);
+            $prepared[] = ['service' => $service, 'quantity' => $quantity];
+        }
+
+        return $prepared;
     }
 
     public function validateServiceOrder(Booking $booking, Service $service): void
@@ -60,20 +98,28 @@ class ServiceOrderService
 
     public function cancelBookedService(BookedService $bookedService): void
     {
-        if ($bookedService->status == BookedServiceStatus::canceled) {
-            throw ValidationException::withMessages([
-                'service' => 'Этот заказ услуги уже отменён.',
-            ]);
-        }
+        DB::transaction(function () use ($bookedService) {
+            $booking = Booking::whereKey($bookedService->booking_id)->lockForUpdate()->firstOrFail();
+            $bookedService = BookedService::whereKey($bookedService->id)->lockForUpdate()->firstOrFail();
+            if ($bookedService->status == BookedServiceStatus::canceled) {
+                throw ValidationException::withMessages([
+                    'service' => 'Этот заказ услуги уже отменён.',
+                ]);
+            }
 
-        if ($bookedService->booking->hasCheckInStarted()) {
-            throw ValidationException::withMessages([
-                'service' => 'Отменить услугу можно только до даты заезда.',
-            ]);
-        }
+            if ($booking->hasCheckInStarted()) {
+                throw ValidationException::withMessages([
+                    'service' => 'Отменить услугу можно только до даты заезда.',
+                ]);
+            }
 
-        $bookedService->status = BookedServiceStatus::canceled;
-        $bookedService->save();
+            $payment = Payment::whereKey($bookedService->payment_id)->lockForUpdate()->firstOrFail();
+            if ($payment->status != PaymentStatus::refunded) {
+                $this->paymentService->refundPayment($payment);
+            }
+            $bookedService->status = BookedServiceStatus::canceled;
+            $bookedService->save();
+        });
     }
 
     public function validateMealPlanChange(BookedService $bookedService, Service $service): void

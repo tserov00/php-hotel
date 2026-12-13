@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentGatewayController extends Controller
 {
-    public function show(Request $request, PaymentService $paymentService)
+    public function show(Request $request, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
     {
         $validated = $request->validate([
             'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
@@ -27,6 +27,7 @@ class PaymentGatewayController extends Controller
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
             'guests_count' => ['required', 'integer', 'min:1'],
             'comment' => ['nullable', 'string', 'max:5000'],
+            'services' => ['sometimes', 'array', 'max:6'],
         ]);
 
         $roomType = RoomType::findOrFail((int) $validated['room_type_id']);
@@ -40,7 +41,17 @@ class PaymentGatewayController extends Controller
             ]);
         }
 
-        $amount = $paymentService->calculateBookingAmount($roomType, $validated['check_in'], $validated['check_out']);
+        $bookingContext = new Booking([
+            'check_in' => $validated['check_in'],
+            'check_out' => $validated['check_out'],
+            'guests_count' => $guests,
+        ]);
+        $services = $serviceOrderService->prepareSelectedServices($bookingContext, $validated['services'] ?? []);
+        $order = $paymentService->calculateBookingOrder($roomType, $validated['check_in'], $validated['check_out'], $services);
+        $selections = [];
+        foreach ($services as $item) {
+            $selections[] = ['id' => $item['service']->id, 'quantity' => $item['quantity']];
+        }
 
         return view('payments.checkout', [
             'roomType' => $roomType,
@@ -48,7 +59,8 @@ class PaymentGatewayController extends Controller
             'checkOut' => $checkOut,
             'guests' => $guests,
             'nights' => (int) $checkIn->diffInDays($checkOut),
-            'amount' => (string) $amount,
+            'amount' => (string) $order['total'],
+            'bookingOrder' => $order,
             'comment' => $validated['comment'] ?? '',
             'service' => null,
             'booking' => null,
@@ -65,13 +77,15 @@ class PaymentGatewayController extends Controller
                 'check_in' => $checkIn->toDateString(),
                 'check_out' => $checkOut->toDateString(),
                 'guests' => $guests,
+                'booking' => $roomType->id,
+                'services' => $selections,
             ]),
             'backLabel' => 'Вернуться к выбору комнаты',
             'checkoutDescription' => 'Комната ещё не забронирована. Её доступность будет повторно проверена при оплате.',
         ]);
     }
 
-    public function pay(Request $request, PaymentService $paymentService, BookingService $bookingService)
+    public function pay(Request $request, PaymentService $paymentService, BookingService $bookingService, ServiceOrderService $serviceOrderService)
     {
         $validated = $request->validate([
             'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
@@ -80,14 +94,27 @@ class PaymentGatewayController extends Controller
             'payment_method' => ['required', Rule::in([PaymentMethod::card->value])],
             'guests_count' => ['required', 'integer', 'min:1'],
             'comment' => ['nullable', 'string', 'max:5000'],
+            'services' => ['sometimes', 'array', 'max:6'],
         ]);
 
-        DB::transaction(function () use ($request, $validated, $paymentService, $bookingService) {
+        DB::transaction(function () use ($request, $validated, $paymentService, $bookingService, $serviceOrderService) {
             $roomType = RoomType::whereKey((int) $validated['room_type_id'])->lockForUpdate()->firstOrFail();
-            $amount = $paymentService->calculateBookingAmount($roomType, $validated['check_in'], $validated['check_out']);
-            $payment = $paymentService->createPayment($amount, PaymentMethod::from($validated['payment_method']));
+            if ((int) $validated['guests_count'] > $roomType->capacity) {
+                throw ValidationException::withMessages([
+                    'guests_count' => 'В этом типе комнаты можно разместить не больше '.$roomType->capacity.' гостей.',
+                ]);
+            }
+            $bookingContext = new Booking([
+                'check_in' => $validated['check_in'],
+                'check_out' => $validated['check_out'],
+                'guests_count' => $validated['guests_count'],
+            ]);
+            $services = $serviceOrderService->prepareSelectedServices($bookingContext, $validated['services'] ?? []);
+            $order = $paymentService->calculateBookingOrder($roomType, $validated['check_in'], $validated['check_out'], $services);
+            $paymentService->attemptPayment();
+            $payment = $paymentService->createPayment($order['booking_amount'], PaymentMethod::card);
 
-            $bookingService->createBooking(
+            $booking = $bookingService->createBooking(
                 user: $request->user(),
                 roomType: $roomType,
                 check_in: $validated['check_in'],
@@ -96,6 +123,11 @@ class PaymentGatewayController extends Controller
                 guestsCount: (int) $validated['guests_count'],
                 comment: $validated['comment'] ?? '',
             );
+
+            foreach ($order['services'] as $item) {
+                $servicePayment = $paymentService->createPayment($item['amount'], PaymentMethod::card);
+                $serviceOrderService->createBookedService($booking, $item['service'], ['quantity' => $item['quantity']], $servicePayment->id);
+            }
         });
 
         return $this->paymentResponse($request, route('bookings.mine'), 'Оплата прошла успешно. Бронирование создано.');
@@ -165,6 +197,7 @@ class PaymentGatewayController extends Controller
             $parameters = ['quantity' => $request->input('quantity')];
             $quantity = $serviceOrderService->calculateQuantity($booking, $service, $parameters);
             $amount = $paymentService->calculateServiceAmount($service, $quantity);
+            $paymentService->attemptPayment();
             $payment = $paymentService->createPayment($amount, PaymentMethod::card);
 
             $serviceOrderService->createBookedService($booking, $service, $parameters, $payment->id);
@@ -244,6 +277,7 @@ class PaymentGatewayController extends Controller
             $quantity = $serviceOrderService->calculateQuantity($bookedService->booking, $service, []);
             $amount = $paymentService->calculateServiceAmount($service, $quantity);
             $previousPayment = Payment::where('id', $bookedService->payment_id)->lockForUpdate()->firstOrFail();
+            $paymentService->attemptPayment();
             $payment = $paymentService->createPayment($amount, PaymentMethod::card);
 
             $paymentService->refundPayment($previousPayment);
