@@ -5,7 +5,7 @@
     @else
         <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-x-auto">
             <x-admin-table>
-                <caption>Всего типов комнат: {{ $roomTypes->count() }}</caption>
+                <caption>Всего типов комнат: {{ $roomTypes->total() }}</caption>
                 <thead><tr><th scope="col">Тип комнаты</th><th scope="col">Вместимость</th><th scope="col">Площадь</th><th scope="col">Цена за ночь</th><th scope="col">Действия</th></tr></thead>
                 <tbody>
                     @foreach ($roomTypes as $roomType)
@@ -40,6 +40,9 @@
                     @endforeach
                 </tbody>
             </x-admin-table>
+        </div>
+        <div class="mt-6">
+            {{ $roomTypes->links() }}
         </div>
     @endif
 </x-admin-layout>

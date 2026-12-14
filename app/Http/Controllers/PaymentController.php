@@ -8,7 +8,7 @@ class PaymentController extends Controller
 {
     public function index()
     {
-        $payments = Payment::orderByDesc('id')->get();
+        $payments = Payment::orderByDesc('id')->paginate(10);
 
         return view('payments.index', ['payments' => $payments]);
     }

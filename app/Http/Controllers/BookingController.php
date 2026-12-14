@@ -13,7 +13,7 @@ class BookingController extends Controller
     {
         $bookings = Booking::with(['user', 'room.roomType', 'payment'])
             ->orderByDesc('check_in')
-            ->get();
+            ->paginate(10);
 
         return view('bookings.index', ['bookings' => $bookings]);
     }

@@ -12,7 +12,7 @@ class RoomController extends Controller
 {
     public function index()
     {
-        return view('rooms.index', ['rooms' => Room::with('roomType')->get()]);
+        return view('rooms.index', ['rooms' => Room::with('roomType')->paginate(10)]);
     }
 
     public function create()

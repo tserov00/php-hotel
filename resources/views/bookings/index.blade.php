@@ -4,7 +4,7 @@
     @else
         <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-x-auto">
             <x-admin-table>
-                <caption>Всего бронирований: {{ $bookings->count() }}</caption>
+                <caption>Всего бронирований: {{ $bookings->total() }}</caption>
                 <thead><tr><th scope="col">Бронь</th><th scope="col">Гость</th><th scope="col">Комната</th><th scope="col">Даты</th><th scope="col">Гостей</th><th scope="col">Стоимость</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
                 <tbody>
                     @foreach ($bookings as $booking)
@@ -36,6 +36,9 @@
                     @endforeach
                 </tbody>
             </x-admin-table>
+        </div>
+        <div class="mt-6">
+            {{ $bookings->links() }}
         </div>
     @endif
 </x-admin-layout>

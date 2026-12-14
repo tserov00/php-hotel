@@ -11,7 +11,7 @@ class UserController extends Controller
 {
     public function index()
     {
-        return view('users.index', ['users' => User::with('roles')->get()]);
+        return view('users.index', ['users' => User::with('roles')->paginate(10)]);
     }
 
     public function create()

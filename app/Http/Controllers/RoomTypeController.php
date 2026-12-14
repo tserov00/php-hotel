@@ -15,7 +15,7 @@ class RoomTypeController extends Controller
 {
     public function index()
     {
-        return view('roomTypes.index', ['roomTypes' => RoomType::all()]);
+        return view('roomTypes.index', ['roomTypes' => RoomType::paginate(10)]);
     }
 
     public function create()

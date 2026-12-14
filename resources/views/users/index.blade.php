@@ -8,7 +8,7 @@
     @else
         <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-x-auto">
             <x-admin-table>
-                <caption>Всего пользователей: {{ $users->count() }}</caption>
+                <caption>Всего пользователей: {{ $users->total() }}</caption>
                 <thead>
                     <tr><th scope="col">ID</th><th scope="col">Пользователь</th><th scope="col">Телефон</th><th scope="col">Роль</th><th scope="col">Действия</th></tr>
                 </thead>
@@ -33,6 +33,9 @@
                     @endforeach
                 </tbody>
             </x-admin-table>
+        </div>
+        <div class="mt-6">
+            {{ $users->links() }}
         </div>
     @endif
 </x-admin-layout>

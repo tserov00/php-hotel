@@ -4,7 +4,7 @@
     @else
         <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-x-auto">
             <x-admin-table>
-                <caption>Всего платежей: {{ $payments->count() }}</caption>
+                <caption>Всего платежей: {{ $payments->total() }}</caption>
                 <thead><tr><th scope="col">Платёж</th><th scope="col">Дата и время</th><th scope="col">Сумма</th><th scope="col">Способ оплаты</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
                 <tbody>
                     @foreach ($payments as $payment)
@@ -22,6 +22,9 @@
                     @endforeach
                 </tbody>
             </x-admin-table>
+        </div>
+        <div class="mt-6">
+            {{ $payments->links() }}
         </div>
     @endif
 </x-admin-layout>
