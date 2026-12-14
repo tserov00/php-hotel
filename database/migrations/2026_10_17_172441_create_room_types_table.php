@@ -20,6 +20,7 @@ return new class extends Migration
             $table->integer('area');
             $table->string('photo_path')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

@@ -28,6 +28,10 @@ class BookingService
     public function createBooking(User $user, RoomType $roomType,
                                   string $check_in, string $check_out,
                                   int $paymentId, int $guestsCount, string $comment){
+        $user = User::whereKey($user->id)->firstOrFail();
+        $roomType = RoomType::whereKey($roomType->id)->firstOrFail();
+        Payment::whereKey($paymentId)->firstOrFail();
+
         if ($guestsCount < 1 || $guestsCount > $roomType->capacity) {
             throw ValidationException::withMessages([
                 'guests_count' => 'Количество гостей должно быть от 1 до '.$roomType->capacity.'.',

@@ -4,7 +4,9 @@
     @php
         $hasCheckInStarted = $booking->hasCheckInStarted();
     @endphp
+    @unless ($booking->trashed())
     <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Отмена услуг и смена питания доступны только до даты заезда.</p>
+    @endunless
     <div class="mt-4 overflow-x-auto">
         <table class="
             w-full border-collapse text-left text-sm text-gray-900 dark:text-gray-50 [&_th]:border-b
@@ -30,7 +32,9 @@
             <tbody>
                 @foreach ($bookedServices as $bookedService)
                     <tr>
-                        <th scope="row">№{{ $bookedService->id }}</th>
+                        <th scope="row">№{{ $bookedService->id }}
+                            @if ($bookedService->trashed()) <span class="block text-xs text-gray-500">В архиве</span> @endif
+                        </th>
                         <td>{{ $bookedService->service->name }}</td>
                         <td>{{ $bookedService->created_at?->format('d.m.Y H:i') ?? '—' }}</td>
                         <td>{{ $bookedService->quantity }}</td>
@@ -45,7 +49,7 @@
                             @else
                                 №{{ $bookedService->payment_id }}
                             @endif
-                            @if ($bookedService->payment->status === \App\Enums\PaymentStatus::refunded)
+                            @if ($bookedService->payment?->status === \App\Enums\PaymentStatus::refunded)
                                 <span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300">Возвращён</span>
                             @endif
                         </td>
@@ -57,7 +61,7 @@
                             @endif
                         </td>
                         <td>
-                            @if ($bookedService->status === \App\Enums\BookedServiceStatus::confirmed && !$hasCheckInStarted)
+                            @if (!$booking->trashed() && !$bookedService->trashed() && $bookedService->status === \App\Enums\BookedServiceStatus::confirmed && !$hasCheckInStarted)
                                 <div class="flex flex-wrap gap-2">
                                     @if ($bookedService->service->isMealPlan() && $booking->status === \App\Enums\BookingStatus::confirmed)
                                         <x-button variant="secondary" href="{{ route('services.mealPlan.edit', $bookedService->id) }}">Изменить питание</x-button>
@@ -68,10 +72,13 @@
                                         <x-button variant="danger" type="submit">Отменить</x-button>
                                     </form>
                                 </div>
-                            @elseif ($bookedService->status === \App\Enums\BookedServiceStatus::confirmed)
+                            @elseif (!$booking->trashed() && !$bookedService->trashed() && $bookedService->status === \App\Enums\BookedServiceStatus::confirmed)
                                 <span class="mt-1 text-sm text-gray-600 dark:text-gray-300">Дата заезда уже наступила</span>
                             @else
                                 —
+                            @endif
+                            @if (request()->routeIs('bookings.show') && !$booking->trashed())
+                                <x-archive-button :record="$bookedService" :action="route('services.destroy', $bookedService->id)" />
                             @endif
                         </td>
                     </tr>

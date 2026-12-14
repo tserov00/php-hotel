@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\BookedService;
 use App\Models\Payment;
 use App\Models\Service;
+use App\Models\User;
 use App\Services\BookingService;
 use App\Services\PaymentService;
 use App\Services\ServiceOrderService;
@@ -22,7 +23,7 @@ class PaymentGatewayController extends Controller
     public function show(Request $request, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
     {
         $validated = $request->validate([
-            'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
+            'room_type_id' => ['required', 'integer', Rule::exists('room_types', 'id')->whereNull('deleted_at')],
             'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
             'guests_count' => ['required', 'integer', 'min:1'],
@@ -88,7 +89,7 @@ class PaymentGatewayController extends Controller
     public function pay(Request $request, PaymentService $paymentService, BookingService $bookingService, ServiceOrderService $serviceOrderService)
     {
         $validated = $request->validate([
-            'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
+            'room_type_id' => ['required', 'integer', Rule::exists('room_types', 'id')->whereNull('deleted_at')],
             'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
             'payment_method' => ['required', Rule::in([PaymentMethod::card->value])],
@@ -98,6 +99,7 @@ class PaymentGatewayController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $validated, $paymentService, $bookingService, $serviceOrderService) {
+            User::whereKey($request->user()->id)->firstOrFail();
             $roomType = RoomType::whereKey((int) $validated['room_type_id'])->lockForUpdate()->firstOrFail();
             if ((int) $validated['guests_count'] > $roomType->capacity) {
                 throw ValidationException::withMessages([
@@ -189,6 +191,7 @@ class PaymentGatewayController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $booking, $paymentService, $serviceOrderService) {
+            User::whereKey($request->user()->id)->firstOrFail();
             $booking = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
             abort_if($booking->user_id != $request->user()->id, 403);
 
@@ -208,7 +211,7 @@ class PaymentGatewayController extends Controller
 
     public function showMealPlan(Request $request, BookedService $bookedService, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
     {
-        $booking = $bookedService->booking;
+        $booking = $bookedService->booking()->firstOrFail();
         $user = $request->user();
 
         if ($booking->user_id != $user->id && !$user->hasRole('admin')) {
@@ -259,7 +262,7 @@ class PaymentGatewayController extends Controller
 
     public function payMealPlan(Request $request, BookedService $bookedService, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
     {
-        $booking = $bookedService->booking;
+        $booking = $bookedService->booking()->firstOrFail();
         $user = $request->user();
 
         if ($booking->user_id != $user->id && !$user->hasRole('admin')) {
@@ -269,6 +272,7 @@ class PaymentGatewayController extends Controller
         $request->validate(['service_id' => ['required', 'integer', 'exists:services,id'], 'payment_method' => ['required', Rule::in([PaymentMethod::card->value])]]);
 
         DB::transaction(function () use ($request, $booking, $bookedService, $paymentService, $serviceOrderService) {
+            User::whereKey($request->user()->id)->firstOrFail();
             Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
             $bookedService = BookedService::where('id', $bookedService->id)->lockForUpdate()->firstOrFail();
             $service = Service::where('id', $request->input('service_id'))->lockForUpdate()->firstOrFail();

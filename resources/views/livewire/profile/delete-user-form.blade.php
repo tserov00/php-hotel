@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Actions\Logout;
+use App\Services\ArchiveService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Volt\Component;
 
@@ -11,43 +12,45 @@ new class extends Component
     /**
      * Delete the currently authenticated user.
      */
-    public function deleteUser(Logout $logout): void
+    public function deleteUser(Logout $logout, ArchiveService $archiveService): void
     {
         $this->validate([
             'password' => ['required', 'string', 'current_password'],
         ]);
 
-        tap(Auth::user(), $logout(...))->delete();
+        $archiveService->archiveUser(Auth::id());
+        $logout();
 
         $this->redirect('/', navigate: true);
     }
 }; ?>
 
 <section class="space-y-6">
+@unless (auth()->user()?->hasRole('admin'))
     <header>
         <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-            {{ __('Delete Account') }}
+            Архивировать аккаунт
         </h2>
 
         <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
+            Аккаунт, бронирования, заказы услуг и связанные платежи будут отправлены в архив без возврата оплаты. Доступ к аккаунту будет закрыт.
         </p>
     </header>
 
     <x-danger-button
         x-data=""
         x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-    >{{ __('Delete Account') }}</x-danger-button>
+    >Архивировать аккаунт</x-danger-button>
 
     <x-modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable>
         <form wire:submit="deleteUser" class="p-6">
 
             <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                {{ __('Are you sure you want to delete your account?') }}
+                Отправить аккаунт в архив?
             </h2>
 
             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
+                Архивация также затронет ваши бронирования, услуги и платежи. Возврата оплаты не будет. Введите пароль для подтверждения.
             </p>
 
             <div class="mt-6">
@@ -71,9 +74,12 @@ new class extends Component
                 </x-secondary-button>
 
                 <x-danger-button>
-                    {{ __('Delete Account') }}
+                    Архивировать аккаунт
                 </x-danger-button>
             </div>
         </form>
     </x-modal>
+@else
+    <p class="text-sm text-gray-600 dark:text-gray-300">Администратор не может архивировать собственный аккаунт.</p>
+@endunless
 </section>

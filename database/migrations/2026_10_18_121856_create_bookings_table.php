@@ -22,6 +22,7 @@ return new class extends Migration
             $table->enum('status', ['confirmed', 'canceled']);
             $table->text('comment')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

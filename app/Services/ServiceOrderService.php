@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Models\BookedService;
 use App\Models\Booking;
 use App\Models\Service;
+use App\Models\User;
 use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -59,6 +60,7 @@ class ServiceOrderService
 
     public function validateServiceOrder(Booking $booking, Service $service): void
     {
+        $booking = Booking::findOrFail($booking->id);
         if ($booking->status == BookingStatus::canceled) {
             throw ValidationException::withMessages([
                 'booking' => 'Нельзя оформить услугу для отменённого бронирования.',
@@ -81,6 +83,9 @@ class ServiceOrderService
 
     public function createBookedService(Booking $booking, Service $service, array $parameters, int $paymentId): BookedService
     {
+        $booking = Booking::whereKey($booking->id)->firstOrFail();
+        User::whereKey($booking->user_id)->firstOrFail();
+        Payment::whereKey($paymentId)->firstOrFail();
         $this->validateServiceOrder($booking, $service);
         $quantity = $this->calculateQuantity($booking, $service, $parameters);
 
@@ -124,7 +129,8 @@ class ServiceOrderService
 
     public function validateMealPlanChange(BookedService $bookedService, Service $service): void
     {
-        $booking = $bookedService->booking;
+        $bookedService = BookedService::findOrFail($bookedService->id);
+        $booking = Booking::findOrFail($bookedService->booking_id);
 
         if ($bookedService->status == BookedServiceStatus::canceled) {
             throw ValidationException::withMessages([
@@ -159,6 +165,10 @@ class ServiceOrderService
 
     public function changeMealPlan(BookedService $bookedService, Service $service, int $paymentId): void
     {
+        $booking = Booking::whereKey($bookedService->booking_id)->firstOrFail();
+        User::whereKey($booking->user_id)->firstOrFail();
+        $bookedService = BookedService::whereKey($bookedService->id)->firstOrFail();
+        Payment::whereKey($paymentId)->firstOrFail();
         $this->validateMealPlanChange($bookedService, $service);
         $quantity = $this->calculateQuantity($bookedService->booking, $service, []);
 

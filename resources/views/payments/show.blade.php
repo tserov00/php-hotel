@@ -1,5 +1,9 @@
 <x-admin-layout :title="'Платёж №'.$payment->id" section="payments" description="Информация об оплате">
-    <x-slot name="actions"><x-button variant="secondary" href="{{ route('payments.index') }}">Все платежи</x-button></x-slot>
+    <x-slot name="actions"><x-button variant="secondary" href="{{ route('payments.index', $payment->trashed() ? ['archive' => 1] : []) }}">Все платежи</x-button>
+        <x-archive-button :record="$payment" :action="route('payments.destroy', $payment->id)" />
+    </x-slot>
+    <x-archive-notice :record="$payment" />
+
     <section class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm min-w-0 p-6 sm:p-8">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-4"><h2 class="text-xl font-semibold text-gray-900 dark:text-gray-50">Детали платежа</h2><span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 inline-flex whitespace-nowrap">{{ $payment->method === \App\Enums\PaymentMethod::card ? 'Карта' : 'Наличные' }}</span></div>
         <dl class="

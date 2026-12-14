@@ -1,5 +1,9 @@
 <x-admin-layout :title="'Бронирование №'.$booking->id" section="bookings" description="Поездка, гость и оплата">
-    <x-slot name="actions"><x-button variant="secondary" href="{{ route('bookings.index') }}">Все бронирования</x-button></x-slot>
+    <x-slot name="actions"><x-button variant="secondary" href="{{ route('bookings.index', $booking->trashed() ? ['archive' => 1] : []) }}">Все бронирования</x-button>
+        <x-archive-button :record="$booking" :action="route('bookings.destroy', $booking->id)" />
+    </x-slot>
+
+    <x-archive-notice :record="$booking" />
 
     <section class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm min-w-0 p-6 sm:p-8">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -36,7 +40,7 @@
             </dd></div>
             <div class="col-span-full"><dt>Комментарий</dt><dd class="whitespace-pre-line leading-relaxed">{{ $booking->comment ?: 'Комментарий не указан' }}</dd></div>
         </dl>
-        @if ($booking->status === \App\Enums\BookingStatus::confirmed && !$booking->hasCheckInStarted())
+        @if (!$booking->trashed() && $booking->status === \App\Enums\BookingStatus::confirmed && !$booking->hasCheckInStarted())
             <div class="flex flex-wrap items-center gap-2.5 [&_form]:m-0 mt-7 border-t border-gray-200 dark:border-gray-700 pt-6">
                 <form method="POST" action="{{ route('bookings.cancel') }}" onsubmit="return confirm('Отменить бронирование и все активные услуги с возвратом платежей?')">
                     @csrf
@@ -45,13 +49,21 @@
                     <x-button variant="danger" type="submit">Отменить бронирование</x-button>
                 </form>
             </div>
-        @elseif ($booking->status === \App\Enums\BookingStatus::confirmed)
+        @elseif (!$booking->trashed() && $booking->status === \App\Enums\BookingStatus::confirmed)
             <p class="mt-6 text-sm text-gray-500 dark:text-gray-400">Отмена недоступна с даты заезда.</p>
         @endif
     </section>
 
     <section class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm mb-6 p-6">
         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-50">Услуги к бронированию</h2>
-        @include('services._orders', ['bookedServices' => $booking->bookedServices])
+        @if ($booking->bookedServices->whereNull('deleted_at')->isNotEmpty() || $booking->bookedServices->isEmpty())
+            @include('services._orders', ['bookedServices' => $booking->bookedServices->whereNull('deleted_at')])
+        @endif
+        @if ($booking->bookedServices->whereNotNull('deleted_at')->isNotEmpty())
+            <details class="mt-6" @if ($booking->trashed()) open @endif>
+                <summary class="cursor-pointer font-semibold">Архив заказов услуг ({{ $booking->bookedServices->whereNotNull('deleted_at')->count() }})</summary>
+                @include('services._orders', ['bookedServices' => $booking->bookedServices->whereNotNull('deleted_at')])
+            </details>
+        @endif
     </section>
 </x-admin-layout>

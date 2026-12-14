@@ -1,8 +1,12 @@
 <x-admin-layout :title="'Комната '.$room->number" section="rooms" :description="'Запись №'.$room->id">
     <x-slot name="actions">
-        <x-button variant="secondary" href="{{ route('rooms.index') }}">Все комнаты</x-button>
+        <x-button variant="secondary" href="{{ route('rooms.index', $room->trashed() ? ['archive' => 1] : []) }}">Все комнаты</x-button>
+        @unless ($room->trashed())
         <x-button href="{{ route('rooms.edit', $room->id) }}">Редактировать</x-button>
+        @endunless
     </x-slot>
+
+    <x-archive-notice :record="$room" />
 
     <section class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm min-w-0 p-6 sm:p-8">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-4"><h2 class="text-xl font-semibold text-gray-900 dark:text-gray-50">Информация о комнате</h2></div>
@@ -19,11 +23,7 @@
             " href="{{ route('roomTypes.show', $room->room_type_id) }}">{{ $room->roomType?->name ?? '—' }}</a></dd></div>
         </dl>
         <div class="flex flex-wrap items-center gap-2.5 [&_form]:m-0 mt-7 border-t border-gray-200 dark:border-gray-700 pt-6">
-            <form method="POST" action="{{ route('rooms.destroy', $room->id) }}" onsubmit="return confirm('Удалить комнату?')">
-                @csrf
-                @method('DELETE')
-                <x-button variant="danger" type="submit">Удалить комнату</x-button>
-            </form>
+            <x-archive-button :record="$room" :action="route('rooms.destroy', $room->id)" />
         </div>
     </section>
 </x-admin-layout>

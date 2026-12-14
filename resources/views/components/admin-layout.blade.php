@@ -1,4 +1,4 @@
-@props(['title', 'section', 'description' => null])
+@props(['title', 'section', 'description' => null, 'archive' => null])
 
 <x-app-layout>
     <x-slot name="header">
@@ -23,6 +23,13 @@
                     <a href="{{ route($key.'.index') }}" class="shrink-0 rounded-lg px-4 py-3 text-sm font-medium no-underline transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 {{ $section === $key ? 'bg-indigo-600 text-white hover:bg-indigo-600 hover:text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-gray-50' }}" @if ($section === $key) aria-current="page" @endif wire:navigate>{{ $label }}</a>
                 @endforeach
             </nav>
+
+            @if ($archive !== null)
+                <nav class="flex gap-3" aria-label="Активные записи и архив">
+                    <x-button :variant="$archive ? 'secondary' : 'primary'" href="{{ route($section.'.index') }}">Активные</x-button>
+                    <x-button :variant="$archive ? 'primary' : 'secondary'" href="{{ route($section.'.index', ['archive' => 1]) }}">Архив</x-button>
+                </nav>
+            @endif
 
             <x-admin-notices />
 

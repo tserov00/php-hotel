@@ -7,11 +7,21 @@ use App\Models\BookedService;
 use App\Models\Booking;
 use App\Models\Service;
 use App\Services\ServiceOrderService;
+use App\Services\ArchiveService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ServiceController extends Controller
 {
+    public function destroy(string $id, ArchiveService $archiveService)
+    {
+        $bookedService = BookedService::findOrFail($id);
+        $archiveService->archiveBookedService((int) $id);
+
+        return redirect()->route('bookings.show', $bookedService->booking_id)
+            ->with('status', 'Заказ услуги отправлен в архив.');
+    }
+
     public function index(Request $request, Booking $booking, ServiceOrderService $serviceOrderService)
     {
         abort_if($booking->user_id != $request->user()->id, 403);
@@ -67,7 +77,7 @@ class ServiceController extends Controller
 
     public function cancelBookedService(Request $request, BookedService $bookedService, ServiceOrderService $serviceOrderService)
     {
-        $booking = $bookedService->booking;
+        $booking = $bookedService->booking()->firstOrFail();
         $user = $request->user();
 
         if ($booking->user_id != $user->id && ! $user->hasRole('admin')) {
@@ -87,7 +97,7 @@ class ServiceController extends Controller
 
     public function editMealPlan(Request $request, BookedService $bookedService, ServiceOrderService $serviceOrderService)
     {
-        $booking = $bookedService->booking;
+        $booking = $bookedService->booking()->firstOrFail();
         $user = $request->user();
 
         if ($booking->user_id != $user->id && !$user->hasRole('admin')) {
@@ -116,7 +126,7 @@ class ServiceController extends Controller
 
     public function changeMealPlan(Request $request, BookedService $bookedService)
     {
-        $booking = $bookedService->booking;
+        $booking = $bookedService->booking()->firstOrFail();
         $user = $request->user();
 
         if ($booking->user_id != $user->id && !$user->hasRole('admin')) {

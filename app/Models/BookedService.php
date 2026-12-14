@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Enums\BookedServiceStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['booking_id', 'service_id', 'payment_id', 'quantity', 'price_per_unit'])]
 class BookedService extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'booked_services';
 
     protected function casts(): array

@@ -1,8 +1,12 @@
 <x-admin-layout :title="$roomType->name" section="roomTypes" :description="'Тип комнаты №'.$roomType->id">
     <x-slot name="actions">
-        <x-button variant="secondary" href="{{ route('roomTypes.index') }}">Все типы комнат</x-button>
+        <x-button variant="secondary" href="{{ route('roomTypes.index', $roomType->trashed() ? ['archive' => 1] : []) }}">Все типы комнат</x-button>
+        @unless ($roomType->trashed())
         <x-button href="{{ route('roomTypes.edit', $roomType->id) }}">Редактировать</x-button>
+        @endunless
     </x-slot>
+    <x-archive-notice :record="$roomType" />
+
     <section class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm min-w-0 p-6 sm:p-8">
         @if ($roomType->photo_path)
             <img class="mb-7 block max-h-[26rem] w-full max-w-[40rem] rounded-2xl object-cover" src="{{ asset($roomType->photo_path) }}" alt="{{ $roomType->name }}">
@@ -20,11 +24,7 @@
             <div class="col-span-full"><dt>Описание</dt><dd class="whitespace-pre-line leading-relaxed">{{ $roomType->description ?: 'Описание не указано' }}</dd></div>
         </dl>
         <div class="flex flex-wrap items-center gap-2.5 [&_form]:m-0 mt-7 border-t border-gray-200 dark:border-gray-700 pt-6">
-            <form method="POST" action="{{ route('roomTypes.destroy', $roomType->id) }}" onsubmit="return confirm('Удалить тип комнаты?')">
-                @csrf
-                @method('DELETE')
-                <x-button variant="danger" type="submit">Удалить тип комнаты</x-button>
-            </form>
+            <x-archive-button :record="$roomType" :action="route('roomTypes.destroy', $roomType->id)" />
         </div>
     </section>
 </x-admin-layout>

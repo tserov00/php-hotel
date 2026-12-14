@@ -1,11 +1,11 @@
-<x-admin-layout title="Типы комнат" section="roomTypes" description="Категории размещения, вместимость и стоимость">
+<x-admin-layout title="Типы комнат" section="roomTypes" :archive="$archive" description="Категории размещения, вместимость и стоимость">
     <x-slot name="actions"><x-button href="{{ route('roomTypes.create') }}">Создать тип комнаты</x-button></x-slot>
     @if ($roomTypes->isEmpty())
-        <x-admin-empty title="Типов комнат пока нет" description="Создайте первую категорию размещения и добавьте фотографию." />
+        <x-admin-empty :title="$archive ? 'Архив пуст' : 'Записей пока нет'" description="" />
     @else
         <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-x-auto">
             <x-admin-table>
-                <caption>Всего типов комнат: {{ $roomTypes->total() }}</caption>
+                <caption>{{ $archive ? 'Архив · ' : '' }}Всего типов комнат: {{ $roomTypes->total() }}</caption>
                 <thead><tr><th scope="col">Тип комнаты</th><th scope="col">Вместимость</th><th scope="col">Площадь</th><th scope="col">Цена за ночь</th><th scope="col">Действия</th></tr></thead>
                 <tbody>
                     @foreach ($roomTypes as $roomType)
@@ -26,15 +26,13 @@
                             <td class="whitespace-nowrap font-semibold">{{ number_format((float) $roomType->price_per_night, 2, ',', ' ') }}</td>
                             <td><div class="flex flex-wrap items-center gap-2.5 [&_form]:m-0">
                                 <x-button size="sm" variant="secondary" href="{{ route('roomTypes.show', $roomType->id) }}">Открыть</x-button>
+                                @unless ($roomType->trashed())
                                 <a class="
                                     font-semibold text-indigo-600 no-underline hover:underline focus-visible:outline
                                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600
                                 " href="{{ route('roomTypes.edit', $roomType->id) }}">Изменить</a>
-                                <form method="POST" action="{{ route('roomTypes.destroy', $roomType->id) }}" onsubmit="return confirm('Удалить тип комнаты?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-button size="sm" variant="danger" type="submit">Удалить</x-button>
-                                </form>
+                                @endunless
+                                <x-archive-button :record="$roomType" :action="route('roomTypes.destroy', $roomType->id)" />
                             </div></td>
                         </tr>
                     @endforeach

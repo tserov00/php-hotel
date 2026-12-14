@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('number')->unique();
             $table->integer('floor');
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

@@ -74,6 +74,8 @@ class PaymentService
 
     public function refundPayment(Payment $payment): void
     {
+        $payment = Payment::findOrFail($payment->id);
+
         if ($payment->status == PaymentStatus::refunded) {
             throw ValidationException::withMessages([
                 'payment' => 'Этот платёж уже возвращён.',

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use App\Enums\BookingStatus;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['check_in', 'check_out', 'guests_count', 'comment', 'room_id'])]
 class Booking extends Model
 {
+    use SoftDeletes;
+
     public function casts() {
         return ['status' => BookingStatus::class];
     }

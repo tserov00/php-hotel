@@ -2,20 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ArchiveService;
 use App\Models\Booking;
 use App\Services\BookingService;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 use Symfony\Component\Finder\Exception\AccessDeniedException;
 
 class BookingController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $bookings = Booking::with(['user', 'room.roomType', 'payment'])
-            ->orderByDesc('check_in')
-            ->paginate(10);
+        $query = Booking::with(['user', 'room.roomType', 'payment'])->orderByDesc('check_in');
+        $archive = $request->boolean('archive');
+        if ($archive) {
+            $query->onlyTrashed()->with([
+                'user' => fn ($query) => $query->withTrashed(),
+                'room' => fn ($query) => $query->withTrashed(),
+                'room.roomType' => fn ($query) => $query->withTrashed(),
+                'payment' => fn ($query) => $query->withTrashed(),
+            ]);
+        }
 
-        return view('bookings.index', ['bookings' => $bookings]);
+        return view('bookings.index', ['bookings' => $query->paginate(10)->withQueryString(), 'archive' => $archive]);
     }
 
     public function indexForUser(Request $request)
@@ -32,7 +41,7 @@ class BookingController extends Controller
     public function prepare(Request $request)
     {
         $validated = $request->validate([
-            'room_type_id' => ['required', 'integer', 'exists:room_types,id'],
+            'room_type_id' => ['required', 'integer', Rule::exists('room_types', 'id')->whereNull('deleted_at')],
             'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
             'guests_count' => ['required', 'integer', 'min:1'],
@@ -46,9 +55,26 @@ class BookingController extends Controller
         ]);
     }
 
+    public function destroy(string $id, ArchiveService $archiveService)
+    {
+        Booking::findOrFail($id);
+        $archiveService->archiveBooking((int) $id);
+
+        return redirect()->route('bookings.index')
+            ->with('status', 'Запись отправлена в архив.');
+    }
+
     public function show(string $id)
     {
-        $booking = Booking::with(['user', 'room.roomType', 'payment', 'bookedServices.service', 'bookedServices.payment'])->findOrFail($id);
+        $booking = Booking::withTrashed()->with([
+            'user' => fn ($query) => $query->withTrashed(),
+            'room' => fn ($query) => $query->withTrashed(),
+            'room.roomType' => fn ($query) => $query->withTrashed(),
+            'payment' => fn ($query) => $query->withTrashed(),
+            'bookedServices' => fn ($query) => $query->withTrashed(),
+            'bookedServices.service',
+            'bookedServices.payment' => fn ($query) => $query->withTrashed(),
+        ])->findOrFail($id);
 
         return view('bookings.show', ['booking' => $booking]);
     }

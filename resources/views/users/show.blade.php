@@ -1,8 +1,14 @@
 <x-admin-layout :title="$user->name" section="users" :description="'Пользователь №'.$user->id">
     <x-slot name="actions">
-        <x-button variant="secondary" href="{{ route('users.index') }}">Все пользователи</x-button>
+        <x-button variant="secondary" href="{{ route('users.index', $user->trashed() ? ['archive' => 1] : []) }}">Все пользователи</x-button>
+        @unless ($user->trashed())
         <x-button href="{{ route('users.edit', $user->id) }}">Изменить имя</x-button>
+        @endunless
+
+        <x-archive-button :record="$user" :action="route('users.destroy', $user->id)" />
     </x-slot>
+
+    <x-archive-notice :record="$user" />
 
     <section class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm min-w-0 p-6 sm:p-8">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-4">

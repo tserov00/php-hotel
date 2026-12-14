@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ArchiveService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use App\Models\RoomType;
 use Illuminate\Support\Facades\File;
@@ -9,13 +11,18 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Throwable;
-use App\Models\Room;
 
 class RoomTypeController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('roomTypes.index', ['roomTypes' => RoomType::paginate(10)]);
+        $query = RoomType::query();
+        $archive = $request->boolean('archive');
+        if ($archive) {
+            $query->onlyTrashed();
+        }
+
+        return view('roomTypes.index', ['roomTypes' => $query->paginate(10)->withQueryString(), 'archive' => $archive]);
     }
 
     public function create()
@@ -48,7 +55,7 @@ class RoomTypeController extends Controller
 
     public function show(string $id)
     {
-        return view('roomTypes.show', ['roomType' => RoomType::findOrFail($id)]);
+        return view('roomTypes.show', ['roomType' => RoomType::withTrashed()->findOrFail($id)]);
     }
 
     public function edit(string $id)
@@ -70,14 +77,17 @@ class RoomTypeController extends Controller
         }
 
         try {
-            $roomType->update([
-                'name' => $request->input('name'),
-                'description' => $request->input('description'),
-                'capacity' => $request->input('capacity'),
-                'price_per_night' => $request->input('price_per_night'),
-                'area' => $request->input('area'),
-                'photo_path' => $photoPath,
-            ]);
+            DB::transaction(function () use ($roomType, $request, $photoPath) {
+                $roomType = RoomType::whereKey($roomType->id)->firstOrFail();
+                $roomType->update([
+                    'name' => $request->input('name'),
+                    'description' => $request->input('description'),
+                    'capacity' => $request->input('capacity'),
+                    'price_per_night' => $request->input('price_per_night'),
+                    'area' => $request->input('area'),
+                    'photo_path' => $photoPath,
+                ]);
+            });
         } catch (Throwable $exception) {
             $this->deleteUploadedPhoto($newPhotoPath);
             throw $exception;
@@ -92,24 +102,13 @@ class RoomTypeController extends Controller
     }
 
 
-    public function destroy(string $id)
+    public function destroy(string $id, ArchiveService $archiveService)
     {
-        $roomType = RoomType::findOrFail($id);
-
-        if (Room::where('room_type_id', $roomType->id)->exists()) {
-            return back()->withErrors([
-                'roomType' => 'Нельзя удалить тип комнаты, к которому привязаны комнаты.',
-            ]);
-        }
-
-        $photoPath = $roomType->photo_path;
-
-        $roomType->delete();
-
-        $this->deleteUploadedPhoto($photoPath);
+        RoomType::findOrFail($id);
+        $archiveService->archiveRoomType((int) $id);
 
         return redirect()->route('roomTypes.index')
-            ->with('status', 'Тип комнаты удалён.');
+            ->with('status', 'Запись отправлена в архив.');
     }
 
     private function validateRoomType(Request $request, ?RoomType $roomType = null): void
@@ -146,11 +145,11 @@ class RoomTypeController extends Controller
 
     private function deleteUploadedPhoto(?string $path): void
     {
-        if (preg_match('~^photos/room[1-9]\.jpg$~', $path)) {
+        if ($path === null || preg_match('~^photos/room[1-9]\.jpg$~', $path)) {
             return;
         }
 
-        if (!RoomType::where('photo_path', $path)->exists()) {
+        if (!RoomType::withTrashed()->where('photo_path', $path)->exists()) {
             File::delete(public_path($path));
         }
     }

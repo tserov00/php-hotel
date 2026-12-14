@@ -17,6 +17,7 @@ return new class extends Migration
             $table->enum('method', ['card', 'cash']);
             $table->enum('status', ['confirm', 'refunded'])->default('confirm');
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

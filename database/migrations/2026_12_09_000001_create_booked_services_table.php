@@ -18,6 +18,7 @@ return new class extends Migration
             $table->enum('status', ['confirmed', 'canceled'])->default('confirmed');
 
             $table->timestamps();
+            $table->softDeletes();
             $table->index(['booking_id', 'service_id']);
         });
     }

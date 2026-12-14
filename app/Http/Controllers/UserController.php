@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ArchiveService;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -9,9 +10,15 @@ use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('users.index', ['users' => User::with('roles')->paginate(10)]);
+        $query = User::with('roles');
+        $archive = $request->boolean('archive');
+        if ($archive) {
+            $query->onlyTrashed();
+        }
+
+        return view('users.index', ['users' => $query->paginate(10)->withQueryString(), 'archive' => $archive]);
     }
 
     public function create()
@@ -45,9 +52,18 @@ class UserController extends Controller
             ->with('status', 'Пользователь создан.');
     }
 
+    public function destroy(string $id, ArchiveService $archiveService)
+    {
+        User::findOrFail($id);
+        $archiveService->archiveUser((int) $id);
+
+        return redirect()->route('users.index')
+            ->with('status', 'Запись отправлена в архив.');
+    }
+
     public function show(string $id)
     {
-        return view('users.show', ['user' => User::findOrFail($id)]);
+        return view('users.show', ['user' => User::withTrashed()->findOrFail($id)]);
     }
 
     public function edit(string $id)
@@ -63,9 +79,12 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
         ]);
 
-        $user->update([
-            'name' => $request->input('name'),
-        ]);
+        DB::transaction(function () use ($user, $request) {
+            $user = User::whereKey($user->id)->firstOrFail();
+            $user->update([
+                'name' => $request->input('name'),
+            ]);
+        });
 
         return redirect()->route('users.show', $user->id)
             ->with('status', 'Имя пользователя обновлено.');
