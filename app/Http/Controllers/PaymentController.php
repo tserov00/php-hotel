@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PaymentStatus;
+use App\Models\Payment;
 use App\Services\ArchiveService;
 use Illuminate\Http\Request;
-
-use App\Models\Payment;
 
 class PaymentController extends Controller
 {
@@ -13,11 +13,19 @@ class PaymentController extends Controller
     {
         $query = Payment::orderByDesc('id');
         $archive = $request->boolean('archive');
+        $totalAmount = null;
+
         if ($archive) {
             $query->onlyTrashed();
+        } else {
+            $totalAmount = Payment::where('status', PaymentStatus::confirm)->sum('amount');
         }
 
-        return view('payments.index', ['payments' => $query->paginate(10)->withQueryString(), 'archive' => $archive]);
+        return view('payments.index', [
+            'payments' => $query->paginate(10)->withQueryString(),
+            'archive' => $archive,
+            'totalAmount' => $totalAmount,
+        ]);
     }
 
     public function destroy(string $id, ArchiveService $archiveService)

@@ -1,4 +1,16 @@
 <x-admin-layout title="Платежи" section="payments" :archive="$archive" description="История оплат проживания и услуг">
+    @unless ($archive)
+        <section class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-gray-700 dark:bg-gray-800">
+            <div>
+                <h2 class="text-lg font-semibold">Сумма подтверждённых платежей</h2>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">За всё время, без архива и возвратов</p>
+            </div>
+            <p class="text-2xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+                {{ number_format($totalAmount, 2, ',', ' ') }} ₽
+            </p>
+        </section>
+    @endunless
+
     @if ($payments->isEmpty())
         <x-admin-empty :title="$archive ? 'Архив пуст' : 'Записей пока нет'" description="" />
     @else

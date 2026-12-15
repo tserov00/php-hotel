@@ -1,9 +1,21 @@
 <x-admin-layout title="Бронирования" section="bookings" :archive="$archive" description="Все бронирования гостей гостиницы">
-    @if ($bookings->isEmpty())
+    @if ($bookings->isEmpty() && !$todayOnly)
         <x-admin-empty :title="$archive ? 'Архив пуст' : 'Записей пока нет'" description="" />
     @else
         <div class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-x-auto">
-            <x-admin-table>
+            <x-admin-table :empty-message="$bookings->total() === 0 ? 'На сегодня нет подтверждённых бронирований' : null">
+                @unless ($archive)
+                    <x-slot:filters>
+                        <form method="GET" action="{{ route('bookings.index') }}" class="shrink-0">
+                            <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+                                <input type="checkbox" name="today" value="1" @checked($todayOnly)
+                                    onchange="this.form.requestSubmit()"
+                                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700">
+                                Только на сегодня
+                            </label>
+                        </form>
+                    </x-slot:filters>
+                @endunless
                 <caption>{{ $archive ? 'Архив · ' : '' }}Всего бронирований: {{ $bookings->total() }}</caption>
                 <thead><tr><th scope="col">Бронь</th><th scope="col">Гость</th><th scope="col">Комната</th><th scope="col">Даты</th><th scope="col">Гостей</th><th scope="col">Стоимость</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
                 <tbody>

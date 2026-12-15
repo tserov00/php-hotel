@@ -49,7 +49,7 @@ new class extends Component
                                             focus:border-gray-300 focus:text-gray-600 dark:text-gray-400 dark:hover:border-gray-500
                                             dark:hover:text-gray-300
                                         " :aria-expanded="open.toString()" aria-controls="admin-navigation" @keydown.escape="open = false">
-                                            Администрировать
+                                            Админ панель
                                         </button>
                                     </x-slot>
 
@@ -153,7 +153,7 @@ new class extends Component
                             focus:outline-none border-transparent text-gray-600 hover:border-gray-300 hover:bg-gray-100
                             hover:text-gray-800 focus:border-gray-300 focus:bg-gray-100 dark:text-gray-400
                             dark:hover:border-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-200 dark:focus:bg-gray-700
-                        ">Администрировать</summary>
+                        ">Админ панель</summary>
                         <x-responsive-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.index', 'bookings.show')" wire:navigate>Бронирования</x-responsive-nav-link>
                         <x-responsive-nav-link :href="route('payments.index')" :active="request()->routeIs('payments.*')" wire:navigate>Платежи</x-responsive-nav-link>
                         <x-responsive-nav-link :href="route('rooms.index')" :active="request()->routeIs('rooms.*')" wire:navigate>Комнаты</x-responsive-nav-link>

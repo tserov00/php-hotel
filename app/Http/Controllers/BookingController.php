@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BookingStatus;
 use App\Services\ArchiveService;
 use App\Models\Booking;
 use App\Services\BookingService;
@@ -15,6 +16,8 @@ class BookingController extends Controller
     {
         $query = Booking::with(['user', 'room.roomType', 'payment'])->orderByDesc('check_in');
         $archive = $request->boolean('archive');
+        $todayOnly = !$archive && $request->boolean('today');
+
         if ($archive) {
             $query->onlyTrashed()->with([
                 'user' => fn ($query) => $query->withTrashed(),
@@ -24,7 +27,19 @@ class BookingController extends Controller
             ]);
         }
 
-        return view('bookings.index', ['bookings' => $query->paginate(10)->withQueryString(), 'archive' => $archive]);
+        if ($todayOnly) {
+            $date = today();
+            $query->where('status', BookingStatus::confirmed)
+                ->whereDate('check_in', '<=', $date)
+                ->whereDate('check_out', '>=', $date)
+                ->orderByDesc('id');
+        }
+
+        return view('bookings.index', [
+            'bookings' => $query->paginate(10)->withQueryString(),
+            'archive' => $archive,
+            'todayOnly' => $todayOnly,
+        ]);
     }
 
     public function indexForUser(Request $request)
