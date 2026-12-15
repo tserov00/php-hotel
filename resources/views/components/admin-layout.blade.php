@@ -1,6 +1,6 @@
 @props(['title', 'section', 'description' => null, 'archive' => null])
 
-<x-app-layout>
+<x-page>
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -26,8 +26,15 @@
 
             @if ($archive !== null)
                 <nav class="flex gap-3" aria-label="Активные записи и архив">
-                    <x-button :variant="$archive ? 'secondary' : 'primary'" href="{{ route($section.'.index') }}">Активные</x-button>
-                    <x-button :variant="$archive ? 'primary' : 'secondary'" href="{{ route($section.'.index', ['archive' => 1]) }}">Архив</x-button>
+                    @foreach ([0 => 'Активные', 1 => 'Архив'] as $value => $label)
+                        <a href="{{ route($section.'.index', $value ? ['archive' => 1] : []) }}"
+                           class="rounded-xl border px-4 py-2.5 text-sm font-semibold
+                                  {{ (int) $archive === $value
+                                      ? 'border-transparent bg-indigo-600 text-white hover:bg-indigo-700'
+                                      : 'border-gray-300 bg-white hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
                 </nav>
             @endif
 
@@ -36,4 +43,4 @@
             {{ $slot }}
         </div>
     </section>
-</x-app-layout>
+</x-page>
