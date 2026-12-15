@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PaymentMethod;
+use App\Models\Room;
+use App\Models\RoomHold;
 use App\Models\RoomType;
 use App\Models\Booking;
 use App\Models\BookedService;
@@ -20,9 +22,9 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentGatewayController extends Controller
 {
-    public function show(Request $request, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
+    public function reserve(Request $request, BookingService $bookingService, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
     {
-        $validated = $request->validate([
+        $details = $request->validate([
             'room_type_id' => ['required', 'integer', Rule::exists('room_types', 'id')->whereNull('deleted_at')],
             'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
@@ -31,28 +33,31 @@ class PaymentGatewayController extends Controller
             'services' => ['sometimes', 'array', 'max:6'],
         ]);
 
-        $roomType = RoomType::findOrFail((int) $validated['room_type_id']);
-        $checkIn = Carbon::parse($validated['check_in']);
-        $checkOut = Carbon::parse($validated['check_out']);
-        $guests = (int) $validated['guests_count'];
+        $roomType = RoomType::findOrFail($details['room_type_id']);
+        $this->bookingOrder($roomType, $details, $paymentService, $serviceOrderService);
+        $hold = $bookingService->holdRoom($request->user(), $roomType, $details['check_in'], $details['check_out']);
 
-        if ($guests > $roomType->capacity) {
-            throw ValidationException::withMessages([
-                'guests_count' => 'В этом типе комнаты можно разместить не больше '.$roomType->capacity.' гостей.',
-            ]);
+        $details['hold_id'] = $hold->id;
+        // При смене услуг номер и срок резерва остаются прежними, но заказ меняется.
+        $details['order_key'] = hash('sha256', json_encode($details));
+        $request->session()->put('booking_checkout', $details);
+
+        return redirect()->route('checkout.show', ['hold_id' => $hold->id]);
+    }
+
+    public function show(Request $request, PaymentService $paymentService, ServiceOrderService $serviceOrderService)
+    {
+        $details = $request->session()->get('booking_checkout');
+        $hold = $this->currentHold($request, $details);
+        if (!$hold) {
+            return $this->returnToSearch($request, $details);
         }
 
-        $bookingContext = new Booking([
-            'check_in' => $validated['check_in'],
-            'check_out' => $validated['check_out'],
-            'guests_count' => $guests,
-        ]);
-        $services = $serviceOrderService->prepareSelectedServices($bookingContext, $validated['services'] ?? []);
-        $order = $paymentService->calculateBookingOrder($roomType, $validated['check_in'], $validated['check_out'], $services);
-        $selections = [];
-        foreach ($services as $item) {
-            $selections[] = ['id' => $item['service']->id, 'quantity' => $item['quantity']];
-        }
+        $roomType = $hold->room->roomType;
+        $checkIn = Carbon::parse($hold->check_in);
+        $checkOut = Carbon::parse($hold->check_out);
+        $guests = (int) $details['guests_count'];
+        $order = $this->bookingOrder($roomType, $details, $paymentService, $serviceOrderService);
 
         return view('payments.checkout', [
             'roomType' => $roomType,
@@ -62,77 +67,147 @@ class PaymentGatewayController extends Controller
             'nights' => (int) $checkIn->diffInDays($checkOut),
             'amount' => (string) $order['total'],
             'bookingOrder' => $order,
-            'comment' => $validated['comment'] ?? '',
+            'comment' => $details['comment'] ?? '',
             'service' => null,
             'booking' => null,
+            'expiresAt' => $hold->expires_at,
             'paymentAction' => route('checkout.pay'),
             'paymentFields' => [
-                'room_type_id' => $roomType->id,
-                'check_in' => $checkIn->toDateString(),
-                'check_out' => $checkOut->toDateString(),
-                'guests_count' => $guests,
+                'hold_id' => $hold->id,
+                'order_key' => $details['order_key'],
                 'payment_method' => PaymentMethod::card->value,
-                'comment' => $validated['comment'] ?? '',
             ],
             'backUrl' => route('search.results', [
-                'check_in' => $checkIn->toDateString(),
-                'check_out' => $checkOut->toDateString(),
+                'check_in' => $hold->check_in,
+                'check_out' => $hold->check_out,
                 'guests' => $guests,
                 'booking' => $roomType->id,
-                'services' => $selections,
+                'services' => $details['services'] ?? [],
             ]),
             'backLabel' => 'Вернуться к выбору комнаты',
-            'checkoutDescription' => 'Комната ещё не забронирована. Её доступность будет повторно проверена при оплате.',
+            'checkoutDescription' => 'После оплаты бронирование появится в личном кабинете.',
         ]);
     }
 
     public function pay(Request $request, PaymentService $paymentService, BookingService $bookingService, ServiceOrderService $serviceOrderService)
     {
-        $validated = $request->validate([
-            'room_type_id' => ['required', 'integer', Rule::exists('room_types', 'id')->whereNull('deleted_at')],
-            'check_in' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
+        $request->validate([
+            'hold_id' => ['required', 'integer'],
             'payment_method' => ['required', Rule::in([PaymentMethod::card->value])],
-            'guests_count' => ['required', 'integer', 'min:1'],
-            'comment' => ['nullable', 'string', 'max:5000'],
-            'services' => ['sometimes', 'array', 'max:6'],
         ]);
 
-        DB::transaction(function () use ($request, $validated, $paymentService, $bookingService, $serviceOrderService) {
-            User::whereKey($request->user()->id)->firstOrFail();
-            $roomType = RoomType::whereKey((int) $validated['room_type_id'])->lockForUpdate()->firstOrFail();
-            if ((int) $validated['guests_count'] > $roomType->capacity) {
-                throw ValidationException::withMessages([
-                    'guests_count' => 'В этом типе комнаты можно разместить не больше '.$roomType->capacity.' гостей.',
-                ]);
-            }
-            $bookingContext = new Booking([
-                'check_in' => $validated['check_in'],
-                'check_out' => $validated['check_out'],
-                'guests_count' => $validated['guests_count'],
+        $details = $request->session()->get('booking_checkout');
+        $hold = $this->currentHold($request, $details);
+        if (!$hold) {
+            return $this->returnToSearch($request, $details);
+        }
+
+        if ($request->input('order_key') !== $details['order_key']) {
+            throw ValidationException::withMessages([
+                'booking' => 'Заказ изменился. Обновите страницу и проверьте его перед оплатой.',
             ]);
-            $services = $serviceOrderService->prepareSelectedServices($bookingContext, $validated['services'] ?? []);
-            $order = $paymentService->calculateBookingOrder($roomType, $validated['check_in'], $validated['check_out'], $services);
+        }
+
+        $user = $request->user();
+        $paid = DB::transaction(function () use ($user, $hold, $details, $paymentService, $bookingService, $serviceOrderService) {
+            if (!$bookingService->consumeHold($user, $hold->id)) {
+                return false;
+            }
+
+            User::whereKey($user->id)->firstOrFail();
+            $room = Room::with('roomType')->find($hold->room_id);
+            if (!$room?->roomType || $room->room_type_id != $details['room_type_id'] || $hold->expires_at->isPast()) {
+                return false;
+            }
+
+            $order = $this->bookingOrder($room->roomType, $details, $paymentService, $serviceOrderService);
             $paymentService->attemptPayment();
             $payment = $paymentService->createPayment($order['booking_amount'], PaymentMethod::card);
 
             $booking = $bookingService->createBooking(
-                user: $request->user(),
-                roomType: $roomType,
-                check_in: $validated['check_in'],
-                check_out: $validated['check_out'],
+                user: $user,
+                room: $room,
+                check_in: $hold->check_in,
+                check_out: $hold->check_out,
                 paymentId: $payment->id,
-                guestsCount: (int) $validated['guests_count'],
-                comment: $validated['comment'] ?? '',
+                guestsCount: (int) $details['guests_count'],
+                comment: $details['comment'] ?? '',
             );
 
             foreach ($order['services'] as $item) {
                 $servicePayment = $paymentService->createPayment($item['amount'], PaymentMethod::card);
                 $serviceOrderService->createBookedService($booking, $item['service'], ['quantity' => $item['quantity']], $servicePayment->id);
             }
+
+            return true;
         });
 
+        if (!$paid) {
+            return $this->returnToSearch($request, $details);
+        }
+
+        $request->session()->forget('booking_checkout');
+
         return $this->paymentResponse($request, route('bookings.mine'), 'Оплата прошла успешно. Бронирование создано.');
+    }
+
+    private function bookingOrder(RoomType $roomType, array $details, PaymentService $paymentService, ServiceOrderService $serviceOrderService): array
+    {
+        if ($details['guests_count'] > $roomType->capacity) {
+            throw ValidationException::withMessages([
+                'guests_count' => 'В этом типе комнаты можно разместить не больше '.$roomType->capacity.' гостей.',
+            ]);
+        }
+
+        $booking = new Booking([
+            'check_in' => $details['check_in'],
+            'check_out' => $details['check_out'],
+            'guests_count' => $details['guests_count'],
+        ]);
+        $services = $serviceOrderService->prepareSelectedServices($booking, $details['services'] ?? []);
+
+        return $paymentService->calculateBookingOrder($roomType, $details['check_in'], $details['check_out'], $services);
+    }
+
+    private function currentHold(Request $request, ?array $details): ?RoomHold
+    {
+        if (!$details || $details['hold_id'] !== $request->integer('hold_id') || $details['check_in'] < today()->toDateString()) {
+            return null;
+        }
+
+        return RoomHold::with('room.roomType')
+            ->whereKey($details['hold_id'])
+            ->where('user_id', $request->user()->id)
+            ->where('check_in', $details['check_in'])
+            ->where('check_out', $details['check_out'])
+            ->where('expires_at', '>', now())
+            ->whereHas('room.roomType', fn ($query) => $query->whereKey($details['room_type_id']))
+            ->first();
+    }
+
+    private function returnToSearch(Request $request, ?array $details)
+    {
+        $url = route('search.index');
+        $message = 'Резерв уже недоступен. Выберите номер ещё раз.';
+
+        if ($details && $details['hold_id'] === $request->integer('hold_id')) {
+            $message = 'Дата заезда уже прошла. Выберите новые даты.';
+            if ($details['check_in'] >= today()->toDateString()) {
+                $message = 'Время на оплату истекло. Выберите номер ещё раз.';
+                $url = route('search.results', [
+                    'check_in' => $details['check_in'],
+                    'check_out' => $details['check_out'],
+                    'guests' => $details['guests_count'],
+                ]);
+            }
+        }
+
+        $redirect = redirect()->to($url)->withErrors(['booking' => $message]);
+        if ($request->expectsJson()) {
+            return response()->json(['redirect' => $url]);
+        }
+
+        return $redirect;
     }
 
     public function showService(Request $request, Booking $booking, PaymentService $paymentService, ServiceOrderService $serviceOrderService)

@@ -39,6 +39,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/bookings/prepare', [BookingController::class, 'prepare'])->name('bookings.prepare');
 
     // Payment gateway
+    Route::post('/checkout', [PaymentGatewayController::class, 'reserve'])->name('checkout.reserve');
     Route::get('/checkout', [PaymentGatewayController::class, 'show'])->name('checkout.show');
     Route::post('/checkout/pay', [PaymentGatewayController::class, 'pay'])->name('checkout.pay');
     Route::get('/checkout/services/{booking}', [PaymentGatewayController::class, 'showService'])->name('checkout.service.show');

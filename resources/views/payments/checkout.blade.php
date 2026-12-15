@@ -5,6 +5,14 @@
                 <p class="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">Платёжный шлюз</p>
                 <h1 class="mt-1 text-2xl font-semibold text-gray-900 dark:text-gray-50">Оплата заказа</h1>
             </div>
+            @isset($expiresAt)
+                <div class="inline-flex w-fit items-center gap-3 rounded-xl bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-900 dark:bg-indigo-950 dark:text-indigo-100">
+                    <span class="text-lg font-semibold tabular-nums" role="timer" aria-label="Осталось на оплату"
+                          data-hold-timer="{{ $expiresAt->getTimestampMs() - now()->getTimestampMs() }}">
+                        {{ gmdate('i:s', max(0, $expiresAt->timestamp - time())) }}
+                    </span>
+                </div>
+            @endisset
         </div>
     </x-slot>
 
@@ -120,13 +128,6 @@
                         @foreach ($paymentFields as $name => $value)
                             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
                         @endforeach
-
-                        @isset($bookingOrder)
-                            @foreach ($bookingOrder['services'] as $item)
-                                <input type="hidden" name="services[{{ $loop->index }}][id]" value="{{ $item['service']->id }}">
-                                <input type="hidden" name="services[{{ $loop->index }}][quantity]" value="{{ $item['quantity'] }}">
-                            @endforeach
-                        @endisset
 
                         {{-- У демонстрационных полей нет name, поэтому их значения не отправляются с формой. --}}
                         <div class="mb-6 grid gap-4">

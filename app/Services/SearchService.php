@@ -8,11 +8,13 @@ use App\Models\RoomType;
 
 class SearchService
 {
-    public function findRooms(Carbon $checkIn, Carbon $checkOut, int $guests) {
+    public function findRooms(Carbon $checkIn, Carbon $checkOut, int $guests, ?int $userId = null) {
         $sqlQuery = $this->sqlQuery();
         $bindings = ["check_in" => $checkIn->toDateString(),
                      "check_out" => $checkOut->toDateString(),
-                     "guests_count" => $guests];
+                     "guests_count" => $guests,
+                     "user_id" => $userId ?? 0,
+                     "now" => now()];
         $rows = DB::select($sqlQuery, $bindings);
         $availableRoomTypes = RoomType::hydrate($rows);
         return $availableRoomTypes;
@@ -35,8 +37,19 @@ class SearchService
                                 AND old_booking.deleted_at IS NULL
                                 AND old_booking.status = 'confirmed'
                                 AND NOT (
-                                    :check_out <= old_booking.check_in
-                                    OR :check_in >= old_booking.check_out
+                                    :check_out <= DATE(old_booking.check_in)
+                                    OR :check_in >= DATE(old_booking.check_out)
+                                )
+                            )
+                            AND NOT EXISTS (
+                                SELECT 1
+                                FROM room_holds AS h
+                                WHERE h.room_id = r.id
+                                AND h.user_id <> :user_id
+                                AND h.expires_at > :now
+                                AND NOT (
+                                    :check_out <= h.check_in
+                                    OR :check_in >= h.check_out
                                 )
                             )
                         );";

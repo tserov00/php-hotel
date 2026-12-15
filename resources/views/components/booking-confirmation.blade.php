@@ -17,10 +17,11 @@
 >
     <form
         class="flex max-h-[calc(100dvh_-_2rem)] flex-col"
-        method="GET"
-        action="{{ route('checkout.show') }}"
+        method="POST"
+        action="{{ route('checkout.reserve') }}"
         data-booking-form
     >
+        @csrf
         <input type="hidden" name="room_type_id" value="">
         <input type="hidden" name="check_in" value="{{ $checkIn->toDateString() }}">
         <input type="hidden" name="check_out" value="{{ $checkOut->toDateString() }}">

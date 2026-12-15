@@ -36,7 +36,7 @@ class SearchController extends Controller
         $checkOut = Carbon::createFromFormat('Y-m-d', $validated['check_out']);
         $guests = (int) $validated['guests'];
 
-        $roomTypes = $searchService->findRooms($checkIn, $checkOut, $guests);
+        $roomTypes = $searchService->findRooms($checkIn, $checkOut, $guests, $request->user()?->id);
         $nights = (int) $checkIn->diffInDays($checkOut);
         $totalPrices = $roomTypes->mapWithKeys(function ($roomType) use ($nights) {
             $total = BigDecimal::of((string) $roomType->price_per_night)

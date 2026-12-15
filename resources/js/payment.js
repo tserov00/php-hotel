@@ -1,3 +1,35 @@
+function startHoldTimer() {
+    const timer = document.querySelector('[data-hold-timer]');
+    if (!timer || timer.dataset.started) return;
+
+    timer.dataset.started = 'true';
+    const deadline = Date.now() + Number(timer.dataset.holdTimer);
+    const button = document.querySelector('[data-payment-form] button[type="submit"]');
+
+    function updateTimer() {
+        if (!timer.isConnected) return;
+
+        const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
+        timer.textContent = minutes + ':' + String(seconds % 60).padStart(2, '0');
+
+        if (seconds === 0 && !button.disabled) {
+            button.disabled = true;
+            // GET проверит срок на сервере и вернёт гостя к результатам поиска.
+            window.location.reload();
+            return;
+        }
+
+        // Если оплата уже отправлена, ждём её результата.
+        setTimeout(updateTimer, 1000);
+    }
+
+    updateTimer();
+}
+
+startHoldTimer();
+document.addEventListener('livewire:navigated', startHoldTimer);
+
 document.addEventListener('input', (event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
