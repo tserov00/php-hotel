@@ -166,7 +166,7 @@ class PaymentGateway extends Component
                     'services' => $details['services'],
                 ]),
                 'backLabel' => 'Вернуться к выбору комнаты',
-                'checkoutDescription' => 'После оплаты бронирование появится в личном кабинете.',
+                'checkoutDescription' => '',
             ];
         } else {
             $stay = Booking::with('room.roomType')->findOrFail($this->bookingId);

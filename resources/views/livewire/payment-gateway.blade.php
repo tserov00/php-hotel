@@ -96,9 +96,11 @@
                             <p class="mt-4 text-sm leading-relaxed [overflow-wrap:anywhere] text-gray-600 dark:text-gray-300">{{ $comment }}</p>
                         @endif
 
-                        <p class="mt-4 text-sm leading-relaxed [overflow-wrap:anywhere] text-gray-600 dark:text-gray-300">
-                            {{ $checkoutDescription }}
-                        </p>
+                        @if ($checkoutDescription)
+                            <p class="mt-4 text-sm leading-relaxed [overflow-wrap:anywhere] text-gray-600 dark:text-gray-300">
+                                {{ $checkoutDescription }}
+                            </p>
+                        @endif
                     </div>
                 </section>
 

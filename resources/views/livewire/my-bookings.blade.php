@@ -40,7 +40,6 @@
             @else
                 <div class="mb-5">
                     <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-50">Всего бронирований: {{ $bookings->count() }}</h2>
-                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Здесь отображаются ваши поездки и их текущий статус.</p>
                 </div>
 
                 <div class="grid gap-5">
