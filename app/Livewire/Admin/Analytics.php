@@ -14,10 +14,9 @@ class Analytics extends Component
 
     public function render(AnalyticsService $analyticsService, PaymentService $payments)
     {
-        $months = $payments->monthOptions();
-        $selectedMonth = isset($months[$this->month]) ? $this->month : null;
+        $selectedMonth = $payments->parsePaymentMonth($this->month);
         $report = $analyticsService->getReport($selectedMonth);
-        $report['months'] = $months;
+        $report['selectedMonth'] = $selectedMonth;
 
         return view('livewire.admin.analytics', $report);
     }

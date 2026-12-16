@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 
 class AnalyticsService
 {
-    public function getReport(?string $month): array
+    public function getReport(?CarbonImmutable $month): array
     {
         $roomTypes = $this->getRoomTypeStats($month);
         $services = $this->getServiceStats($month);
@@ -28,20 +28,18 @@ class AnalyticsService
         ];
     }
 
-    private function confirmedPayments(?string $month): Builder
+    private function confirmedPayments(?CarbonImmutable $month): Builder
     {
         $payments = Payment::where('payments.status', PaymentStatus::confirm);
 
         if ($month) {
-            $start = CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC');
-            $payments->where('payments.created_at', '>=', $start)
-                ->where('payments.created_at', '<', $start->addMonth());
+            $payments->whereBetween('payments.created_at', [$month, $month->endOfMonth()]);
         }
 
         return $payments->selectRaw('COUNT(*) AS orders_count, SUM(ROUND(payments.amount * 100)) AS revenue_kopecks');
     }
 
-    private function getRoomTypeStats(?string $month): Collection
+    private function getRoomTypeStats(?CarbonImmutable $month): Collection
     {
         $sales = $this->confirmedPayments($month)
             ->join('bookings', 'bookings.payment_id', '=', 'payments.id')
@@ -61,7 +59,7 @@ class AnalyticsService
             ->get();
     }
 
-    private function getServiceStats(?string $month): Collection
+    private function getServiceStats(?CarbonImmutable $month): Collection
     {
         $sales = $this->confirmedPayments($month)
             ->join('booked_services', 'booked_services.payment_id', '=', 'payments.id')

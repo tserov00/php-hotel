@@ -1,21 +1,12 @@
 <x-admin-layout title="Платежи" section="payments" :archive="$archive" description="История оплат проживания и услуг">
     <x-slot name="actions">
         @unless ($archive)
-            <label class="text-sm font-medium">
-                Месяц оплаты
-                <select wire:model.live="month"
-                        class="mt-1 block min-h-11 rounded-xl border-gray-300 bg-white text-sm shadow-sm focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
-                    <option value="">За всё время</option>
-                    @foreach ($months as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
+            <x-payment-month-picker :selected-month="$selectedMonth" />
         @endunless
     </x-slot>
 
     <x-admin-table :records="$payments" :archive="$archive" :filter-key="$archive ? '' : $month"
-        :empty-title="isset($months[$month]) ? 'За этот месяц платежей нет' : null">
+        :empty-title="$selectedMonth ? 'За этот месяц платежей нет' : null">
         <caption>{{ $archive ? 'Архив · ' : '' }}Всего платежей: {{ $payments->total() }}</caption>
         <thead><tr><th scope="col">Платёж</th><th scope="col">Дата и время</th><th scope="col">Сумма</th><th scope="col">Способ оплаты</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
         <tbody>

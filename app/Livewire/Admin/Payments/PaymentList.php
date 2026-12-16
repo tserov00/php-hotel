@@ -5,7 +5,6 @@ namespace App\Livewire\Admin\Payments;
 use App\Models\Payment;
 use App\Services\ArchiveService;
 use App\Services\PaymentService;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -39,24 +38,18 @@ class PaymentList extends Component
     {
         $query = Payment::query();
         $archive = $this->archive;
-        $months = [];
+        $selectedMonth = $archive ? null : $payments->parsePaymentMonth($this->month);
 
         if ($archive) {
             $query->onlyTrashed();
-        } else {
-            $months = $payments->monthOptions();
-
-            if (isset($months[$this->month])) {
-                $start = CarbonImmutable::createFromFormat('!Y-m', $this->month);
-                $query->where('created_at', '>=', $start)
-                    ->where('created_at', '<', $start->addMonth());
-            }
+        } elseif ($selectedMonth) {
+            $query->whereBetween('created_at', [$selectedMonth, $selectedMonth->endOfMonth()]);
         }
 
         return view('livewire.admin.payments.index', [
             'payments' => $query->orderByDesc('id')->paginate(10),
             'archive' => $archive,
-            'months' => $months,
+            'selectedMonth' => $selectedMonth,
         ]);
     }
 }

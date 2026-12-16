@@ -10,7 +10,6 @@ use App\Enums\PaymentStatus;
 use Brick\Math\BigDecimal;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PaymentService
@@ -88,19 +87,12 @@ class PaymentService
         $payment->save();
     }
 
-    /** @return array<string, string> */
-    public function monthOptions(): array
+    public function parsePaymentMonth(string $month): ?CarbonImmutable
     {
-        $range = Payment::selectRaw('MIN(created_at) as first_payment, MAX(created_at) as last_payment')->first();
-        $current = CarbonImmutable::now()->startOfMonth();
-        $first = $current->min($range->first_payment)->startOfYear();
-        $last = $current->max($range->last_payment)->startOfMonth();
-        $months = [];
-
-        for ($date = $last; $date >= $first; $date = $date->subMonth()) {
-            $months[$date->format('Y-m')] = Str::ucfirst($date->locale('ru')->isoFormat('MMMM YYYY'));
+        if (!CarbonImmutable::hasFormat($month, 'Y-m')) {
+            return null;
         }
 
-        return $months;
+        return CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC');
     }
 }

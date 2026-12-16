@@ -1,23 +1,6 @@
 <x-admin-layout title="Аналитика" section="analytics" description="Подтверждённые платежи за проживание и услуги без возвратов и архива">
     <x-slot name="actions">
-        <div class="flex flex-wrap items-end gap-3">
-            <label class="text-sm font-medium">
-                Месяц оплаты
-                <select wire:model.live="month"
-                        class="mt-1 block min-h-11 rounded-xl border-gray-300 bg-white text-sm shadow-sm focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
-                    <option value="">За всё время</option>
-                    @foreach ($months as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            @if (isset($months[$month]))
-                <button type="button" wire:click="$set('month', '')"
-                        class="min-h-11 rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-indigo-600 hover:bg-gray-50 dark:border-gray-600 dark:text-indigo-400 dark:hover:bg-gray-700">
-                    За всё время
-                </button>
-            @endif
-        </div>
+        <x-payment-month-picker :selected-month="$selectedMonth" />
     </x-slot>
 
     <dl aria-label="Основные показатели" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
