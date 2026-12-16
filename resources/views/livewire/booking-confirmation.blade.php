@@ -6,7 +6,6 @@
         dark:text-gray-50 shadow-2xl backdrop:bg-slate-900/[.65] backdrop:backdrop-blur-sm
     "
     aria-labelledby="booking-dialog-title"
-    aria-describedby="booking-dialog-description"
     data-booking-dialog
     wire:ignore.self
     x-data
@@ -62,8 +61,6 @@
 
             <section class="mt-6 border-t border-gray-200 pt-5 dark:border-gray-700" aria-labelledby="booking-services-title">
                 <h3 id="booking-services-title" class="text-lg font-semibold">Дополнительные услуги</h3>
-                <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Можно продолжить без услуг.</p>
-
                 <fieldset class="mt-4 space-y-2">
                     <legend class="mb-2 text-sm font-semibold">Питание на {{ $guests }} гостей и {{ $nights }} ночей</legend>
                     <label class="flex items-center gap-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
@@ -118,10 +115,6 @@
             @if ($errors->any())
                 <p role="alert" class="mt-2 text-sm text-red-600">{{ $errors->first() }}</p>
             @endif
-            <p id="booking-dialog-description" class="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                После подтверждения вы перейдёте на страницу оплаты. Бронирование появится только после успешной оплаты.
-            </p>
-
             <div class="mt-4 flex flex-col-reverse justify-end gap-3 min-[481px]:flex-row">
                 <button type="button" x-on:click="$el.closest('dialog').close()"
                         class="inline-flex items-center justify-center rounded-xl border font-semibold disabled:opacity-60 min-h-11 px-4 py-2.5 text-sm

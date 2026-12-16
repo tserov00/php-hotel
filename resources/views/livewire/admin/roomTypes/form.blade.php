@@ -51,7 +51,7 @@
                            $el.reportValidity()
                        }"
                    x-on:livewire-upload-error="$el.setCustomValidity('Выберите фото ещё раз.')">
-            <p class="mt-2 text-[0.8125rem] leading-relaxed text-gray-600 dark:text-gray-300" id="photo-help">JPG, PNG или WebP, до 2 МБ. Поле необязательное. Без нового файла текущее фото сохранится.</p>
+            <p class="mt-2 text-[0.8125rem] leading-relaxed text-gray-600 dark:text-gray-300" id="photo-help">JPG, PNG или WebP, до 2 МБ.</p>
             @error('photo') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
         </div>
     </x-admin-form>

@@ -33,9 +33,6 @@
                         </svg>
                     </div>
                     <h2 class="mt-5 text-xl font-semibold text-gray-900 dark:text-gray-50">У вас пока нет бронирований</h2>
-                    <p class="mx-auto mt-2 max-w-lg text-sm text-gray-600 dark:text-gray-300">
-                        Найдите подходящую комнату и оформите бронирование — здесь появится информация о вашей поездке.
-                    </p>
                     <a href="{{ route('search.index') }}"
                        class="inline-flex items-center justify-center rounded-xl border font-semibold min-h-11 px-4 py-2.5 text-sm
                               border-transparent bg-indigo-600 text-white hover:bg-indigo-700 mt-6">Найти комнату</a>
