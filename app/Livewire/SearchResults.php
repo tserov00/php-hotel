@@ -23,7 +23,7 @@ class SearchResults extends Component
             'check_out' => ['required', 'date_format:Y-m-d', 'after:check_in'],
             'guests' => ['required', 'integer', 'min:1'],
             'booking' => ['nullable', 'integer', 'min:1'],
-            'services' => ['sometimes', 'array', 'max:6'],
+            'services' => ['sometimes', 'array'],
             'services.*.id' => ['required', 'integer', 'distinct', 'exists:services,id'],
             'services.*.quantity' => ['sometimes', 'integer', 'min:1', 'max:4294967295'],
         ]);

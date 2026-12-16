@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,21 @@ use Illuminate\Validation\ValidationException;
 
 class ArchiveService
 {
+    public function archiveService(int $serviceId): void
+    {
+        DB::transaction(function () use ($serviceId) {
+            $service = Service::whereKey($serviceId)->first();
+            if ($service === null) {
+                return;
+            }
+
+            $service->delete();
+            foreach (BookedService::where('service_id', $serviceId)->pluck('id') as $orderId) {
+                $this->archiveBookedService($orderId);
+            }
+        });
+    }
+
     public function archiveUser(int $userId): void
     {
         if (Auth::id() == $userId && Auth::user()->hasRole('admin')) {

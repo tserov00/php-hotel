@@ -57,6 +57,7 @@ new class extends Component
                                         <div id="admin-navigation">
                                             <x-dropdown-link :href="route('bookings.index')" wire:navigate>Бронирования</x-dropdown-link>
                                             <x-dropdown-link :href="route('payments.index')" wire:navigate>Платежи</x-dropdown-link>
+                                            <x-dropdown-link :href="route('adminServices.index')" wire:navigate>Услуги</x-dropdown-link>
                                             <x-dropdown-link :href="route('rooms.index')" wire:navigate>Комнаты</x-dropdown-link>
                                             <x-dropdown-link :href="route('roomTypes.index')" wire:navigate>Типы комнат</x-dropdown-link>
                                             <x-dropdown-link :href="route('users.index')" wire:navigate>Пользователи</x-dropdown-link>
@@ -156,6 +157,7 @@ new class extends Component
                         ">Админ панель</summary>
                         <x-responsive-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.index', 'bookings.show')" wire:navigate>Бронирования</x-responsive-nav-link>
                         <x-responsive-nav-link :href="route('payments.index')" :active="request()->routeIs('payments.*')" wire:navigate>Платежи</x-responsive-nav-link>
+                        <x-responsive-nav-link :href="route('adminServices.index')" :active="request()->routeIs('adminServices.*')" wire:navigate>Услуги</x-responsive-nav-link>
                         <x-responsive-nav-link :href="route('rooms.index')" :active="request()->routeIs('rooms.*')" wire:navigate>Комнаты</x-responsive-nav-link>
                         <x-responsive-nav-link :href="route('roomTypes.index')" :active="request()->routeIs('roomTypes.*')" wire:navigate>Типы комнат</x-responsive-nav-link>
                         <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')" wire:navigate>Пользователи</x-responsive-nav-link>

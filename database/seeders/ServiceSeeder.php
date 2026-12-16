@@ -49,7 +49,7 @@ class ServiceSeeder extends Seeder
         ];
 
         foreach ($services as $service) {
-            Service::updateOrCreate(
+            Service::withTrashed()->updateOrCreate(
                 ['code' => $service['code']],
                 [
                     'name' => $service['name'],

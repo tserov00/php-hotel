@@ -13,6 +13,9 @@ use App\Livewire\Admin\Payments\PaymentList;
 use App\Livewire\Admin\Payments\PaymentShow;
 use App\Livewire\Admin\Bookings\BookingList;
 use App\Livewire\Admin\Bookings\BookingShow;
+use App\Livewire\Admin\Services\ServiceList;
+use App\Livewire\Admin\Services\ServiceShow;
+use App\Livewire\Admin\Services\ServiceForm;
 use App\Livewire\BookingServices;
 use App\Livewire\MealPlanChange;
 use App\Livewire\MyBookings;
@@ -49,6 +52,11 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/admin/services', ServiceList::class)->name('adminServices.index');
+    Route::get('/admin/services/create', ServiceForm::class)->name('adminServices.create');
+    Route::get('/admin/services/{id}/edit', ServiceForm::class)->name('adminServices.edit');
+    Route::get('/admin/services/{id}', ServiceShow::class)->name('adminServices.show');
+
     Route::get('/rooms', RoomList::class)->name('rooms.index');
     Route::get('/rooms/create', RoomForm::class)->name('rooms.create');
     Route::get('/rooms/{id}/edit', RoomForm::class)->name('rooms.edit');

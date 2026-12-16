@@ -29,13 +29,16 @@ class ServiceOrderService
     public function prepareSelectedServices(Booking $bookingContext, array $selections): array
     {
         Validator::validate(['services' => $selections], [
-            'services' => ['array', 'max:6'],
+            'services' => ['array'],
             'services.*' => ['required', 'array:id,quantity'],
             'services.*.id' => ['required', 'integer', 'distinct', 'exists:services,id'],
             'services.*.quantity' => ['sometimes', 'required', 'integer', 'min:1', 'max:4294967295'],
         ]);
 
         $services = Service::whereIn('id', array_column($selections, 'id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        if ($services->count() !== count($selections)) {
+            throw ValidationException::withMessages(['services' => 'Выбранная услуга больше недоступна.']);
+        }
         $prepared = [];
         $hasMealPlan = false;
 

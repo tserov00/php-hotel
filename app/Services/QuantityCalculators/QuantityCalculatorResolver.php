@@ -2,8 +2,6 @@
 
 namespace App\Services\QuantityCalculators;
 
-use InvalidArgumentException;
-
 class QuantityCalculatorResolver
 {
     private array $calculators;
@@ -22,12 +20,6 @@ class QuantityCalculatorResolver
 
     public function resolve(string $serviceCode): QuantityCalculator
     {
-        if (!isset($this->calculators[$serviceCode])) {
-            throw new InvalidArgumentException('Не найдена стратегия расчёта для услуги: '.$serviceCode);
-        }
-
-        $calculator = $this->calculators[$serviceCode];
-
-        return $calculator;
+        return $this->calculators[$serviceCode] ?? new ManualQuantityCalculator();
     }
 }
