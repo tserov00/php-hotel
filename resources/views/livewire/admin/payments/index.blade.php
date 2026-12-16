@@ -1,17 +1,46 @@
 <x-admin-layout title="Платежи" section="payments" :archive="$archive" description="История оплат проживания и услуг">
     @unless ($archive)
-        <section class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-gray-700 dark:bg-gray-800">
-    <div>
-        <h2 class="text-lg font-semibold">Сумма подтверждённых платежей</h2>
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">За всё время, без архива и возвратов</p>
-    </div>
-    <p class="text-2xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
-        {{ number_format($totalAmount, 2, ',', ' ') }} ₽
-    </p>
+        <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div>
+                <h2 class="text-lg font-semibold">Сумма подтверждённых платежей</h2>
+            </div>
+            <dl class="flex flex-wrap gap-x-10 gap-y-3" aria-live="polite">
+                <div>
+                    <dt class="text-sm text-gray-600 dark:text-gray-300">За всё время</dt>
+                    <dd class="text-2xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+                        {{ number_format($totalAmount, 2, ',', ' ') }} ₽
+                    </dd>
+                </div>
+                @if ($monthlyAmount !== null)
+                    <div>
+                        <dt class="text-sm text-gray-600 dark:text-gray-300">{{ $months[$month] }}</dt>
+                        <dd class="text-2xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+                            {{ number_format($monthlyAmount, 2, ',', ' ') }} ₽
+                        </dd>
+                    </div>
+                @endif
+            </dl>
+            <div class="flex flex-wrap items-center gap-3">
+                <label for="payment-month" class="text-sm font-medium">Период</label>
+                <select id="payment-month" wire:model.live="month"
+                    class="min-h-11 rounded-xl border-gray-300 bg-white text-sm shadow-sm focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-600 dark:bg-gray-700">
+                    <option value="">За всё время</option>
+                    @foreach ($months as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @if ($monthlyAmount !== null)
+                    <button type="button" wire:click="$set('month', '')"
+                        class="min-h-11 rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-indigo-600 hover:bg-gray-50 dark:border-gray-600 dark:text-indigo-400 dark:hover:bg-gray-700">
+                        За всё время
+                    </button>
+                @endif
+            </div>
         </section>
     @endunless
 
-    <x-admin-table :records="$payments" :archive="$archive">
+    <x-admin-table :records="$payments" :archive="$archive" :filter-key="$archive ? '' : $month"
+        :empty-title="$monthlyAmount !== null ? 'За этот месяц платежей нет' : null">
         <caption>{{ $archive ? 'Архив · ' : '' }}Всего платежей: {{ $payments->total() }}</caption>
         <thead><tr><th scope="col">Платёж</th><th scope="col">Дата и время</th><th scope="col">Сумма</th><th scope="col">Способ оплаты</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
         <tbody>

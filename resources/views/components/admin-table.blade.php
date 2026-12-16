@@ -1,9 +1,9 @@
-@props(['records', 'archive', 'today' => false])
+@props(['records', 'archive', 'today' => false, 'filterKey' => '', 'emptyTitle' => null])
 
 @if ($records->isEmpty() && !$today)
-    <x-admin-empty :title="$archive ? 'Архив пуст' : 'Записей пока нет'" />
+    <x-admin-empty :title="$emptyTitle ?? ($archive ? 'Архив пуст' : 'Записей пока нет')" />
 @else
-    <div data-admin-table wire:key="table-{{ $records->currentPage() }}-{{ (int) $today }}" class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+    <div data-admin-table wire:key="table-{{ $records->currentPage() }}-{{ (int) $today }}-{{ $filterKey }}" class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <div class="flex flex-col gap-3 border-b border-gray-200 p-5 dark:border-gray-700 sm:flex-row sm:items-end sm:justify-between">
             <label class="block w-full sm:max-w-md">
                 <span class="block text-sm font-medium text-gray-700 dark:text-gray-200">Поиск по таблице</span>
