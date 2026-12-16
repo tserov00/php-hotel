@@ -2,56 +2,46 @@
 
 namespace App\Services;
 
-use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
+use App\Enums\BookingStatus;
+use App\Models\Booking;
+use App\Models\Room;
+use App\Models\RoomHold;
 use App\Models\RoomType;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 
 class SearchService
 {
-    public function findRooms(Carbon $checkIn, Carbon $checkOut, int $guests, ?int $userId = null) {
-        $sqlQuery = $this->sqlQuery();
-        $bindings = ["check_in" => $checkIn->toDateString(),
-                     "check_out" => $checkOut->toDateString(),
-                     "guests_count" => $guests,
-                     "user_id" => $userId ?? 0,
-                     "now" => now()];
-        $rows = DB::select($sqlQuery, $bindings);
-        $availableRoomTypes = RoomType::hydrate($rows);
-        return $availableRoomTypes;
-    }
+    public function findRooms(Carbon $checkIn, Carbon $checkOut, int $guests, ?int $userId = null): Collection
+    {
+        $checkInDate = $checkIn->toDateString();
+        $checkOutDate = $checkOut->toDateString();
 
-    public function sqlQuery() {
-        return "SELECT rt.*
-                FROM room_types AS rt
-                WHERE rt.deleted_at IS NULL
-                  AND rt.capacity >= :guests_count
-                    AND EXISTS (
-                        SELECT 1
-                        FROM rooms AS r
-                        WHERE r.room_type_id = rt.id
-                            AND r.deleted_at IS NULL
-                            AND NOT EXISTS (
-                                SELECT 1
-                                FROM bookings AS old_booking
-                                WHERE old_booking.room_id = r.id
-                                AND old_booking.deleted_at IS NULL
-                                AND old_booking.status = 'confirmed'
-                                AND NOT (
-                                    :check_out <= DATE(old_booking.check_in)
-                                    OR :check_in >= DATE(old_booking.check_out)
-                                )
-                            )
-                            AND NOT EXISTS (
-                                SELECT 1
-                                FROM room_holds AS h
-                                WHERE h.room_id = r.id
-                                AND h.user_id <> :user_id
-                                AND h.expires_at > :now
-                                AND NOT (
-                                    :check_out <= h.check_in
-                                    OR :check_in >= h.check_out
-                                )
-                            )
-                        );";
+        $bookedRoomIds = Booking::query()
+            ->select('room_id')
+            ->where('status', BookingStatus::confirmed)
+            ->whereNot(function ($query) use ($checkInDate, $checkOutDate) {
+                $query->whereDate('check_in', '>=', $checkOutDate)
+                    ->orWhereDate('check_out', '<=', $checkInDate);
+            });
+
+        $heldRoomIds = RoomHold::query()
+            ->select('room_id')
+            ->where('user_id', '!=', $userId ?? 0)
+            ->where('expires_at', '>', now())
+            ->whereNot(function ($query) use ($checkInDate, $checkOutDate) {
+                $query->where('check_in', '>=', $checkOutDate)
+                    ->orWhere('check_out', '<=', $checkInDate);
+            });
+
+        $availableRoomTypeIds = Room::query()
+            ->select('room_type_id')
+            ->whereNotIn('id', $bookedRoomIds)
+            ->whereNotIn('id', $heldRoomIds);
+
+        return RoomType::query()
+            ->where('capacity', '>=', $guests)
+            ->whereIn('id', $availableRoomTypeIds)
+            ->get();
     }
 }
