@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Admin\Analytics;
 use App\Livewire\Admin\Rooms\RoomForm;
 use App\Livewire\Admin\Rooms\RoomList;
 use App\Livewire\Admin\Rooms\RoomShow;
@@ -52,6 +53,8 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/analytics', Analytics::class)->name('analytics.index');
+
     Route::get('/admin/services', ServiceList::class)->name('adminServices.index');
     Route::get('/admin/services/create', ServiceForm::class)->name('adminServices.create');
     Route::get('/admin/services/{id}/edit', ServiceForm::class)->name('adminServices.edit');
