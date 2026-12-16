@@ -35,29 +35,34 @@ class PaymentGateway extends Component
     #[Locked]
     public string $amount;
 
-    public function mount(Request $request, CheckoutService $checkout, PaymentService $payments, ServiceOrderService $orders)
+    public function mount(
+        Request $request,
+        CheckoutService $checkoutService,
+        PaymentService $paymentService,
+        ServiceOrderService $serviceOrderService,
+    )
     {
         if ($request->routeIs('checkout.show')) {
             $this->holdId = $request->integer('hold_id');
-            $details = session('booking_checkout');
-            $hold = $checkout->currentHold(auth()->user(), $this->holdId, $details);
-            if (!$hold) {
+            $bookingData = session('booking_checkout');
+            $roomHold = $checkoutService->findActiveRoomHold(auth()->user(), $this->holdId, $bookingData);
+            if (!$roomHold) {
                 return $this->returnToSearch();
             }
 
-            $this->orderKey = $details['order_key'];
-            $order = $checkout->bookingOrder($hold->room->roomType, $details);
-            $this->amount = (string) $order['total'];
+            $this->orderKey = $bookingData['order_key'];
+            $bookingCost = $checkoutService->prepareBookingOrder($roomHold->room->roomType, $bookingData);
+            $this->amount = (string) $bookingCost['total'];
 
             return;
         }
 
         if ($request->routeIs('checkout.mealPlan.show')) {
-            $previous = BookedService::findOrFail($request->route('bookedService'));
-            $booking = $previous->booking()->firstOrFail();
+            $bookedService = BookedService::findOrFail($request->route('bookedService'));
+            $booking = $bookedService->booking()->firstOrFail();
             abort_unless($booking->user_id == auth()->id() || auth()->user()->hasRole('admin'), 403);
-            $this->mealOrderId = $previous->id;
-            $this->previousPaymentId = $previous->payment_id;
+            $this->mealOrderId = $bookedService->id;
+            $this->previousPaymentId = $bookedService->payment_id;
         } else {
             $booking = Booking::findOrFail($request->route('booking'));
             abort_unless($booking->user_id == auth()->id(), 403);
@@ -71,34 +76,38 @@ class PaymentGateway extends Component
             ]);
             $service = Service::findOrFail($request->integer('service_id'));
             if ($this->mealOrderId) {
-                $orders->validateMealPlanChange($previous, $service);
+                $serviceOrderService->validateMealPlanChange($bookedService, $service);
             } else {
-                $orders->validateServiceOrder($booking, $service);
+                $serviceOrderService->validateServiceOrder($booking, $service);
             }
 
             $this->serviceId = $service->id;
-            $this->quantity = $orders->calculateQuantity($booking, $service, ['quantity' => $request->integer('quantity', 1)]);
-            $this->amount = (string) $payments->calculateServiceAmount($service, $this->quantity);
+            $this->quantity = $serviceOrderService->calculateQuantity(
+                $booking,
+                $service,
+                ['quantity' => $request->integer('quantity', 1)],
+            );
+            $this->amount = (string) $paymentService->calculateServiceAmount($service, $this->quantity);
         } catch (ValidationException $exception) {
             return redirect()->to($this->ordersUrl())->with('error', $exception->getMessage());
         }
     }
 
-    public function pay(CheckoutService $checkout)
+    public function pay(CheckoutService $checkoutService)
     {
         $user = auth()->user();
         if ($this->holdId) {
-            $details = session('booking_checkout');
-            if (!$details || $details['hold_id'] !== $this->holdId) {
+            $bookingData = session('booking_checkout');
+            if (!$bookingData || $bookingData['hold_id'] !== $this->holdId) {
                 return $this->returnToSearch();
             }
-            if ($details['order_key'] !== $this->orderKey) {
+            if ($bookingData['order_key'] !== $this->orderKey) {
                 $this->addError('booking', 'Заказ изменился. Обновите страницу и проверьте его перед оплатой.');
 
                 return;
             }
 
-            if (!$checkout->payBooking($user, $this->holdId, $details, $this->amount)) {
+            if (!$checkoutService->payForBooking($user, $this->holdId, $bookingData, $this->amount)) {
                 return $this->returnToSearch();
             }
 
@@ -108,10 +117,22 @@ class PaymentGateway extends Component
         }
 
         if ($this->mealOrderId) {
-            $checkout->changeMealPlan($user, $this->mealOrderId, $this->serviceId, $this->previousPaymentId, $this->amount);
+            $checkoutService->changeMealPlan(
+                $user,
+                $this->mealOrderId,
+                $this->serviceId,
+                $this->previousPaymentId,
+                $this->amount,
+            );
             $message = 'Пакет питания изменён. Новый платёж подтверждён, предыдущий возвращён.';
         } else {
-            $checkout->payService($user, $this->bookingId, $this->serviceId, $this->quantity, $this->amount);
+            $checkoutService->payForService(
+                $user,
+                $this->bookingId,
+                $this->serviceId,
+                $this->quantity,
+                $this->amount,
+            );
             $message = 'Оплата прошла успешно. Услуга оформлена.';
         }
 
@@ -129,41 +150,41 @@ class PaymentGateway extends Component
 
     private function returnToSearch()
     {
-        $details = session('booking_checkout');
-        if ($details && $details['hold_id'] === $this->holdId && $details['check_in'] >= today()->toDateString()) {
+        $bookingData = session('booking_checkout');
+        if ($bookingData && $bookingData['hold_id'] === $this->holdId && $bookingData['check_in'] >= today()->toDateString()) {
             return redirect()->route('search.results', [
-                'check_in' => $details['check_in'],
-                'check_out' => $details['check_out'],
-                'guests' => $details['guests_count'],
+                'check_in' => $bookingData['check_in'],
+                'check_out' => $bookingData['check_out'],
+                'guests' => $bookingData['guests_count'],
             ])->with('error', 'Время на оплату истекло. Выберите номер ещё раз.');
         }
 
         return redirect()->route('search.index')->with('error', 'Резерв уже недоступен. Выберите номер ещё раз.');
     }
 
-    public function render(CheckoutService $checkout)
+    public function render(CheckoutService $checkoutService)
     {
         if ($this->holdId) {
-            $details = session('booking_checkout');
-            $hold = $checkout->currentHold(auth()->user(), $this->holdId, $details);
-            if (!$hold) {
+            $bookingData = session('booking_checkout');
+            $roomHold = $checkoutService->findActiveRoomHold(auth()->user(), $this->holdId, $bookingData);
+            if (!$roomHold) {
                 $this->returnToSearch();
 
                 return '<div></div>';
             }
 
-            $stay = $hold;
-            $roomType = $hold->room->roomType;
+            $stay = $roomHold;
+            $roomType = $roomHold->room->roomType;
             $summary = [
                 'service' => null,
-                'bookingOrder' => $checkout->bookingOrder($roomType, $details),
-                'expiresAt' => $hold->expires_at,
-                'comment' => $details['comment'] ?? '',
-                'guests' => $details['guests_count'],
+                'bookingOrder' => $checkoutService->prepareBookingOrder($roomType, $bookingData),
+                'expiresAt' => $roomHold->expires_at,
+                'comment' => $bookingData['comment'] ?? '',
+                'guests' => $bookingData['guests_count'],
                 'backUrl' => route('search.results', [
-                    'check_in' => $hold->check_in, 'check_out' => $hold->check_out,
-                    'guests' => $details['guests_count'], 'booking' => $roomType->id,
-                    'services' => $details['services'],
+                    'check_in' => $roomHold->check_in, 'check_out' => $roomHold->check_out,
+                    'guests' => $bookingData['guests_count'], 'booking' => $roomType->id,
+                    'services' => $bookingData['services'],
                 ]),
                 'backLabel' => 'Вернуться к выбору комнаты',
                 'checkoutDescription' => '',

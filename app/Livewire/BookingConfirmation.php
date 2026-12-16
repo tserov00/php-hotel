@@ -80,7 +80,7 @@ class BookingConfirmation extends Component
         return $services;
     }
 
-    public function reserve(CheckoutService $checkout, BookingService $bookings)
+    public function reserve(CheckoutService $checkoutService, BookingService $bookingService)
     {
         if (!auth()->check()) {
             return redirect()->route('login');
@@ -92,21 +92,26 @@ class BookingConfirmation extends Component
         }
 
         $roomType = RoomType::findOrFail($this->roomTypeId);
-        $details = $this->stay;
-        $details['room_type_id'] = $roomType->id;
-        $details['services'] = $this->selections();
-        $details['comment'] = $this->comment;
-        $checkout->bookingOrder($roomType, $details);
+        $bookingData = $this->stay;
+        $bookingData['room_type_id'] = $roomType->id;
+        $bookingData['services'] = $this->selections();
+        $bookingData['comment'] = $this->comment;
+        $checkoutService->prepareBookingOrder($roomType, $bookingData);
 
-        $hold = $bookings->holdRoom(auth()->user(), $roomType, $details['check_in'], $details['check_out']);
-        $details['hold_id'] = $hold->id;
-        $details['order_key'] = hash('sha256', json_encode($details));
-        session()->put('booking_checkout', $details);
+        $roomHold = $bookingService->holdRoom(
+            auth()->user(),
+            $roomType,
+            $bookingData['check_in'],
+            $bookingData['check_out'],
+        );
+        $bookingData['hold_id'] = $roomHold->id;
+        $bookingData['order_key'] = hash('sha256', json_encode($bookingData));
+        session()->put('booking_checkout', $bookingData);
 
-        return redirect()->route('checkout.show', ['hold_id' => $hold->id]);
+        return redirect()->route('checkout.show', ['hold_id' => $roomHold->id]);
     }
 
-    public function render(CheckoutService $checkout, ServiceOrderService $orders)
+    public function render(CheckoutService $checkoutService, ServiceOrderService $serviceOrderService)
     {
         $checkIn = Carbon::parse($this->stay['check_in']);
         $checkOut = Carbon::parse($this->stay['check_out']);
@@ -116,15 +121,15 @@ class BookingConfirmation extends Component
         $serviceQuantities = [];
         foreach ($services as $service) {
             if ($service->isMealPlan()) {
-                $serviceQuantities[$service->id] = $orders->calculateQuantity($booking, $service, []);
+                $serviceQuantities[$service->id] = $serviceOrderService->calculateQuantity($booking, $service, []);
             }
         }
 
         $total = null;
         if ($roomType) {
             try {
-                $order = $checkout->bookingOrder($roomType, $this->stay + ['services' => $this->selections()]);
-                $total = (string) $order['total'];
+                $bookingCost = $checkoutService->prepareBookingOrder($roomType, $this->stay + ['services' => $this->selections()]);
+                $total = (string) $bookingCost['total'];
             } catch (ValidationException $error) {
                 $this->addError('services', $error->getMessage());
             }
