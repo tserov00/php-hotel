@@ -23,5 +23,12 @@ class DatabaseSeeder extends Seeder
             ServiceSeeder::class,
             BookedServiceSeeder::class,
         ]);
+
+        if (app()->environment('local', 'testing')) {
+            $this->call([
+                PaymentSeeder::class,
+                HistoricalBookingSeeder::class,
+            ]);
+        }
     }
 }
